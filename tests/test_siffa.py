@@ -6,6 +6,7 @@ import pytest
 
 from athletics_performance.diagnostics import Diagnostics
 from athletics_performance.siffa import (
+    ClubSections,
     ClubResult,
     build_club_results,
     parse_siffa_value,
@@ -42,17 +43,19 @@ class TestParseValue:
 class TestReadExports:
     def test_reads_rows_and_appends_source_and_origin(self, tmp_path):
         write_export(
-            tmp_path, "2026-2027_ACL", [siffa_line(), siffa_line(last="MARTIN")]
+            tmp_path, "2026-2027_club", [siffa_line(), siffa_line(last="MARTIN")]
         )
         diag = Diagnostics(echo=False)
         rows = read_siffa_exports(str(tmp_path), diag)
         assert diag.ok and len(rows) == 2
-        assert rows[0][76] == "2026-2027_ACL"
-        assert rows[0][77] == "ACL"
+        assert rows[0][76] == "2026-2027_club"
+        assert rows[0][77] == "ACE"
 
     def test_origin_deduced_from_club_number_when_licence_column_is_missing(
         self, tmp_path
     ):
+        sections = ClubSections(numbers={"075902": "NORD", "075903": "SUD"})
+
         def line(number, licence="1"):
             c = siffa_line(with_licence=False).split(";")
             c[37] = licence
@@ -62,29 +65,41 @@ class TestReadExports:
 
         write_export(
             tmp_path,
-            "2019-2020_ACL",
-            [line("069069", "1"), line("069106", "2"), line("999999", "3")],
+            "2019-2020_club",
+            [line("075902", "1"), line("075901", "2"), line("999999", "3")],
             with_licence=False,
         )
-        rows = read_siffa_exports(str(tmp_path), Diagnostics(echo=False))
-        assert [r[77] for r in rows] == ["ACT", "", ""]
+        rows = read_siffa_exports(str(tmp_path), Diagnostics(echo=False), sections)
+        assert [r[77] for r in rows] == ["NORD", "", ""]
+        # without clues nothing is deduced
+        plain = read_siffa_exports(str(tmp_path), Diagnostics(echo=False))
+        assert [r[77] for r in plain] == ["", "", ""]
+
+    def test_origin_deduced_from_club_label(self, tmp_path):
+        sections = ClubSections(label_words=(("OUEST", "OUEST"),))
+        c = siffa_line(with_licence=False).split(";")
+        c[38], c[39] = "075901", "Ace - S/l Athletic Club Ouest"
+        write_export(tmp_path, "2019-2020_club", [";".join(c)], with_licence=False)
+        rows = read_siffa_exports(str(tmp_path), Diagnostics(echo=False), sections)
+        assert rows[0][77] == "OUEST"
 
     def test_umbrella_number_takes_the_section_of_the_same_licence(self, tmp_path):
         def line(number, licence):
             c = siffa_line(with_licence=False).split(";")
             c[37] = licence
             c[38] = number
-            c[39] = "Acl - S/l  Athletic Clu"
+            c[39] = "Ace - S/l  Athletic Clu"
             return ";".join(c)
 
         write_export(
             tmp_path,
-            "2019-2020_ACL",
-            [line("069069", "7"), line("69106", "7"), line("69106", "8")],
+            "2019-2020_club",
+            [line("075902", "7"), line("75901", "7"), line("75901", "8")],
             with_licence=False,
         )
-        rows = read_siffa_exports(str(tmp_path), Diagnostics(echo=False))
-        assert [r[77] for r in rows] == ["ACT", "ACT", ""]
+        sections = ClubSections(numbers={"075902": "NORD"})
+        rows = read_siffa_exports(str(tmp_path), Diagnostics(echo=False), sections)
+        assert [r[77] for r in rows] == ["NORD", "NORD", ""]
 
     def test_no_csv_is_an_error(self, tmp_path):
         diag = Diagnostics(echo=False)
@@ -192,7 +207,7 @@ class TestBuildClubResults:
         assert (r.event, r.sex, r.category, r.value) == ("100m", "F", "SE", 11.5)
         assert r.date == datetime.date(2026, 12, 6)
         assert r.date_int == 20261206 and r.date_fr == "06/12/2026"
-        assert r.athlete_key == "1234567" and r.origin_club == "ACL"
+        assert r.athlete_key == "1234567" and r.origin_club == "ACE"
         assert not r.is_relay and not r.indoor
 
     def test_electronic_time_adjusted_from_perf_ajus(self, tmp_path):
@@ -301,7 +316,7 @@ class TestToPerformance:
         p = h.results[0].to_performance()
         assert p.athlete_id == "1234567" and p.event_id == "100m"
         assert p.unit == "s" and p.result_value == 11.5 and p.yos == 2027
-        assert p.venue == "LYON" and p.club_id_snapshot == "ACL"
+        assert p.venue == "LYON" and p.club_id_snapshot == "ACE"
 
     def test_distance(self, tmp_path):
         h = results_from(

@@ -30,13 +30,13 @@ An importer handles three main operations:
     importer = AthleFrImporter()
 
     # Fetch raw HTML from athle.fr
-    raw_data = importer.fetch_data(club_id="069106", season=2026)
+    raw_data = importer.fetch_data(club_id="075901", season=2026)
 
     # Parse to standard format
     parsed = importer.parse_performances(raw_data)
 
     # Or do it all at once
-    importer.import_to_parquet(club_id="069106", season=2026)
+    importer.import_to_parquet(club_id="075901", season=2026)
 
 Importing from athle.fr
 -----------------------
@@ -54,9 +54,9 @@ Basic Import
     # Create importer with default storage
     importer = AthleFrImporter()
 
-    # Import performances for AC Lyon (club ID: 069106)
+    # Import performances for AC Exemple (club ID: 075901)
     output_path = importer.import_to_parquet(
-        club_id="069106",
+        club_id="075901",
         season=2026
     )
 
@@ -85,7 +85,7 @@ When importing multiple times, you may get duplicate performances. Four strategi
 .. code-block:: python
 
     importer.import_to_parquet(
-        club_id="069106",
+        club_id="075901",
         handle_duplicates="skip"
     )
     # If already imported, new duplicates are ignored
@@ -95,7 +95,7 @@ When importing multiple times, you may get duplicate performances. Four strategi
 .. code-block:: python
 
     importer.import_to_parquet(
-        club_id="069106",
+        club_id="075901",
         handle_duplicates="replace"
     )
     # Updated performances replace old versions
@@ -106,7 +106,7 @@ When importing multiple times, you may get duplicate performances. Four strategi
 
     try:
         importer.import_to_parquet(
-            club_id="069106",
+            club_id="075901",
             handle_duplicates="error"
         )
     except ValueError as e:
@@ -117,7 +117,7 @@ When importing multiple times, you may get duplicate performances. Four strategi
 .. code-block:: python
 
     importer.import_to_parquet(
-        club_id="069106",
+        club_id="075901",
         handle_duplicates="keep"
     )
     # All performances kept, even duplicates
@@ -130,7 +130,7 @@ Check for duplicates in existing data:
 .. code-block:: python
 
     # Find duplicate performance IDs
-    duplicates = importer.get_duplicates("ac_lyon_2026.parquet")
+    duplicates = importer.get_duplicates("ac_exemple_2026.parquet")
 
     if len(duplicates) > 0:
         print(f"Found {len(duplicates)} duplicate records")
@@ -141,10 +141,10 @@ Remove duplicates (keep first occurrence):
 .. code-block:: python
 
     # Deduplicate (keep first occurrence)
-    importer.deduplicate("ac_lyon_2026.parquet", keep="first")
+    importer.deduplicate("ac_exemple_2026.parquet", keep="first")
 
     # Or keep last occurrence
-    importer.deduplicate("ac_lyon_2026.parquet", keep="last")
+    importer.deduplicate("ac_exemple_2026.parquet", keep="last")
 
 Adding Computed Features
 ------------------------
@@ -165,9 +165,9 @@ Simple Scoring
         return df
 
     importer.apply_transformation(
-        "ac_lyon_2026.parquet",
+        "ac_exemple_2026.parquet",
         add_simple_scores,
-        "ac_lyon_2026_scored.parquet"
+        "ac_exemple_2026_scored.parquet"
     )
 
 World Athletics Points
@@ -199,9 +199,9 @@ World Athletics Points
         return df
 
     importer.apply_transformation(
-        "ac_lyon_2026.parquet",
+        "ac_exemple_2026.parquet",
         add_world_athletics_scores,
-        "ac_lyon_2026_scored.parquet"
+        "ac_exemple_2026_scored.parquet"
     )
 
 Custom Transformations
@@ -254,14 +254,14 @@ Complete Workflow Example
 
     # 2. Import (Bronze layer)
     importer.import_to_parquet(
-        club_id="069106",
+        club_id="075901",
         season=2026,
         handle_duplicates="skip",
-        output_file="ac_lyon_2026_raw.parquet"
+        output_file="ac_exemple_2026_raw.parquet"
     )
     medallion.save_bronze(
-        importer.load_from_parquet("ac_lyon_2026_raw.parquet"),
-        "ac_lyon_2026"
+        importer.load_from_parquet("ac_exemple_2026_raw.parquet"),
+        "ac_exemple_2026"
     )
 
     # 3. Process (Silver layer)
@@ -287,8 +287,8 @@ Complete Workflow Example
         return df
 
     medallion.process_pipeline(
-        "ac_lyon_2026",
-        "ac_lyon_2026_processed",
+        "ac_exemple_2026",
+        "ac_exemple_2026_processed",
         [process_performances]
     )
 
@@ -298,13 +298,13 @@ Complete Workflow Example
         return df.loc[df.groupby('event_name')['perf_float'].idxmin()]
 
     medallion.analytics_pipeline(
-        "ac_lyon_2026_processed",
-        "ac_lyon_records",
+        "ac_exemple_2026_processed",
+        "ac_exemple_records",
         club_records
     )
 
     # 5. Load for analysis
-    records = medallion.load_gold("ac_lyon_records")
+    records = medallion.load_gold("ac_exemple_records")
     catalogue = PerformanceCatalogue.from_dataframe(records)
 
     # Find personal records

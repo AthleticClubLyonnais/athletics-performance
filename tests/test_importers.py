@@ -365,7 +365,7 @@ class TestAthleFrImporter:
         mock_get.return_value = mock_response
 
         importer = AthleFrImporter()
-        df = importer.fetch_data(club_id="069106")
+        df = importer.fetch_data(club_id="075901")
 
         # Check the DataFrame structure
         assert not df.empty
@@ -375,7 +375,7 @@ class TestAthleFrImporter:
         # Verify the request was made with correct parameters
         mock_get.assert_called_once()
         call_args = mock_get.call_args
-        assert call_args[1]["params"]["frmclub"] == "069106"
+        assert call_args[1]["params"]["frmclub"] == "075901"
         assert call_args[1]["params"]["frmbase"] == "resultats"
 
     @patch("athletics_performance.importers.athle_fr.requests.Session.get")
@@ -388,7 +388,7 @@ class TestAthleFrImporter:
 
         importer = AthleFrImporter()
         with pytest.raises(ValueError, match="No results found"):
-            importer.fetch_data(club_id="069106")
+            importer.fetch_data(club_id="075901")
 
     @patch("athletics_performance.importers.athle_fr.requests.Session.get")
     def test_fetch_data_network_error_raises_error(self, mock_get: MagicMock) -> None:
@@ -399,7 +399,7 @@ class TestAthleFrImporter:
 
         importer = AthleFrImporter()
         with pytest.raises(ValueError, match="Failed to fetch data"):
-            importer.fetch_data(club_id="069106")
+            importer.fetch_data(club_id="075901")
 
     def test_parse_performances_empty_dataframe(self) -> None:
         """parse_performances handles empty DataFrames gracefully."""
@@ -418,7 +418,7 @@ class TestAthleFrImporter:
                 "Perf.": ["10.5"],
                 "Date": ["01/01/2026"],
                 "Licence": ["12345"],
-                "Club": ["AC Lyon"],
+                "Club": ["AC Exemple"],
                 "Lieu": ["Paris"],
                 "Sexe": ["M"],
             }

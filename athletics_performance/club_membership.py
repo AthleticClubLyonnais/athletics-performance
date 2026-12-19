@@ -28,8 +28,8 @@ class ClubMembership:
     Examples
     --------
     >>> from datetime import date
-    >>> ClubMembership(athlete_id="2418367", club_id="069001", start_date=date(2022, 1, 1))
-    ClubMembership(athlete_id='2418367', club_id='069001', start_date=datetime.date(2022, 1, 1), end_date=None)
+    >>> ClubMembership(athlete_id="5038216", club_id="069001", start_date=date(2022, 1, 1))
+    ClubMembership(athlete_id='5038216', club_id='069001', start_date=datetime.date(2022, 1, 1), end_date=None)
     """
 
     athlete_id: str

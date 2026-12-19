@@ -23,8 +23,8 @@ import glob
 import os
 import re
 import unicodedata
-from collections.abc import Iterable
-from dataclasses import dataclass, replace
+from collections.abc import Iterable, Mapping
+from dataclasses import dataclass, field, replace
 
 from .diagnostics import Diagnostics
 from .formatting import normalize_label
@@ -209,46 +209,75 @@ _RELAYCAT, _RELAYDETAIL = 43, 44
 _SOURCE, _ORIGIN = 76, 77
 _NO_CLUB = 38
 
-#: FFA club number -> section label, used when the ``LICENCE`` column is
-#: absent or empty (older exports).  The umbrella number of the ACL (069106)
-#: is not listed on purpose: it is shared by every section, so it tells
-#: nothing (see :func:`fill_missing_origins`).
-CLUB_NUMBERS: dict[str, str] = {
-    "069069": "ACT",
-    "069104": "ACD",
-    "069111": "ACM",
-}
 
-#: Words of the club label (column ``CLUB``) -> section, checked first because
-#: the sections' athletes often carry the umbrella club number.
-CLUB_LABEL_WORDS: tuple[tuple[str, str], ...] = (
-    ("TASSIN", "ACT"),
-    ("DARDIL", "ACD"),
-    ("MEYZIEU", "ACM"),
-    ("LYONNAIS", "ACL"),
-)
+@dataclass(frozen=True)
+class ClubSections:
+    """How to deduce the section (sub-club) of a line from its club number and label.
 
+    Some clubs are made of several sections that each have their own FFA club
+    number, while their athletes' lines may carry the number of the parent club
+    (and a label cut at a fixed length).  A :class:`ClubSections` describes the
+    clues of *your* club.  By default it is empty, and no section is deduced:
+    the origin of a line is then only what the optional ``LICENCE`` column of the
+    export says.
 
-def section_of_club(number: str, label: str) -> str:
-    """Section (ACL, ACD, ACM, ACT) deduced from a line's club number and label.
+    Parameters
+    ----------
+    numbers : mapping of str to str
+        FFA club number (6 digits) -> section.  The number of the parent club,
+        shared by every section, tells nothing and must not be listed.
+    label_words : tuple of (str, str)
+        ``(word, section)`` pairs searched, in order and ignoring case, in the
+        club label of the line.  They are tried **before** the numbers, because
+        a section's athletes often carry the parent club number.
 
     Examples
     --------
-    >>> section_of_club("69106", "Acl - S/l Athletic Club Tassin")
-    'ACT'
-    >>> section_of_club("069104", "")
-    'ACD'
-    >>> section_of_club("69106", "Acl - S/l  Athletic Clu")
-    ''
-    >>> section_of_club("", "")
+    >>> sections = ClubSections(
+    ...     numbers={"075902": "NORD"},
+    ...     label_words=(("OUEST", "OUEST"),),
+    ... )
+    >>> sections.section_of("075902", "")
+    'NORD'
+    >>> sections.section_of("75901", "Ace - S/l Athletic Club Ouest")
+    'OUEST'
+    >>> sections.section_of("75901", "Ace - S/l  Athletic Clu")
     ''
     """
-    text = label.upper()
-    for word, section in CLUB_LABEL_WORDS:
-        if word in text:
-            return section
-    digits = number.strip().replace("\xa0", "")
-    return CLUB_NUMBERS.get(digits.zfill(6), "") if digits else ""
+
+    numbers: Mapping[str, str] = field(default_factory=dict)
+    label_words: tuple[tuple[str, str], ...] = ()
+
+    def section_of(self, number: str, label: str) -> str:
+        """Section deduced from a club *number* and *label* (``""`` if unknown)."""
+        text = label.upper()
+        for word, section in self.label_words:
+            if word.upper() in text:
+                return section
+        digits = number.strip().replace("\xa0", "")
+        return self.numbers.get(digits.zfill(6), "") if digits else ""
+
+
+def section_of_club(
+    number: str, label: str, sections: ClubSections | None = None
+) -> str:
+    """Section deduced from a line's club number and label.
+
+    Parameters
+    ----------
+    number, label : str
+        ``NO_CLUB`` and ``CLUB`` columns of the line.
+    sections : ClubSections, optional
+        The clues of the club.  Without them nothing can be deduced.
+
+    Examples
+    --------
+    >>> section_of_club("075902", "")
+    ''
+    >>> section_of_club("075902", "", ClubSections(numbers={"075902": "NORD"}))
+    'NORD'
+    """
+    return sections.section_of(number, label) if sections else ""
 
 
 _DATE_RX = re.compile(r"\d\d/\d\d/\d{4}")
@@ -262,12 +291,11 @@ def _day_number(date: str) -> int:
 def fill_missing_origins(rows: list[list[str]]) -> int:
     """Fill the empty club of origin of *rows* from the same licence.
 
-    Since 2020 the club label of the exports is cut at 30 characters
-    (``"Acl - S/l  Athletic Clu"``) and carries the umbrella club number, so
-    the section of a line cannot be read from the line itself.  The licence
-    number is stable though: a line without origin takes the origin of the
-    **nearest in time** line of the same licence that has one.  A licence
-    with no known origin stays empty.
+    In recent exports the club label is cut at a fixed length and carries the
+    number of the parent club, so the section of a line cannot always be read
+    from the line itself.  The licence number is stable though: a line without
+    origin takes the origin of the **nearest in time** line of the same licence
+    that has one.  A licence with no known origin stays empty.
 
     Parameters
     ----------
@@ -281,10 +309,10 @@ def fill_missing_origins(rows: list[list[str]]) -> int:
 
     Examples
     --------
-    >>> a = [""] * 78; a[1] = "01/01/2018"; a[37] = "7"; a[77] = "ACT"
+    >>> a = [""] * 78; a[1] = "01/01/2018"; a[37] = "7"; a[77] = "NORD"
     >>> b = [""] * 78; b[1] = "01/01/2024"; b[37] = "7"
     >>> fill_missing_origins([a, b]), b[77]
-    (1, 'ACT')
+    (1, 'NORD')
     """
     known: dict[str, list[tuple[int, str]]] = {}
     for r in rows:
@@ -401,7 +429,9 @@ class ClubResult:
     club_label : str
         Club label of the line (truncated to 25 characters).
     origin_club : str
-        Section the athlete belongs to (``"ACL"``, ``"ACD"``, ``"ACM"``, ``"ACT"``) or ``""``.
+        Section (sub-club) the athlete belongs to, as written in the optional
+        ``LICENCE`` column or deduced with a :class:`ClubSections`; ``""`` when
+        unknown.
     is_relay : bool
         ``True`` for a relay line.
     relay_category, relay_detail : str
@@ -524,7 +554,9 @@ class ClubHistory:
 
 
 def read_siffa_exports(
-    folder: str, diagnostics: Diagnostics | None = None
+    folder: str,
+    diagnostics: Diagnostics | None = None,
+    sections: ClubSections | None = None,
 ) -> list[list[str]]:
     """Read every ``*.csv`` SI-FFA export of *folder* into raw rows.
 
@@ -535,9 +567,10 @@ def read_siffa_exports(
     :data:`SIFFA_RECOMMENDED_COLUMNS` only triggers a warning and gives empty
     values.  A stray ``;`` inside the ``ESSAI`` column is repaired.  Each
     returned row is laid out like the standard export (:data:`SIFFA_COLUMNS`,
-    76 values) followed by the source file name and the ``LICENCE`` column
-    (the athlete's club of origin; when the column is absent or empty it is
-    deduced from the club number, see :data:`CLUB_NUMBERS`).
+    76 values) followed by the source file name and the *origin* of the athlete
+    (a section of the club): the value of the optional ``LICENCE`` column or,
+    when it is absent or empty, the section deduced from the club number and
+    label with *sections*, else ``""``.
 
     Parameters
     ----------
@@ -545,6 +578,8 @@ def read_siffa_exports(
         Directory containing the exports.
     diagnostics : Diagnostics, optional
         Receives warnings and errors (a silent one is created if omitted).
+    sections : ClubSections, optional
+        Clues to deduce the section of the lines that have no origin.
 
     Returns
     -------
@@ -608,7 +643,7 @@ def read_siffa_exports(
                 continue
             row.append(src)
             origin = r[origin_at].strip().upper() if origin_at is not None else ""
-            row.append(origin or section_of_club(row[_NO_CLUB], row[_CLUB]))
+            row.append(origin or section_of_club(row[_NO_CLUB], row[_CLUB], sections))
             rows.append(row)
             good += 1
         diag.info(

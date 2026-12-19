@@ -62,9 +62,9 @@ class TestAthlete:
 
 class TestClub:
     def test_derives_department_and_ligue(self):
-        c = Club(club_id="069106", name="ACL")
-        assert c.dept_code == "069"
-        assert c.ligue_code == "ARA"
+        c = Club(club_id="075901", name="AC Exemple")
+        assert c.dept_code == "075"
+        assert c.ligue_code == "I-F"
 
     def test_unknown_department_has_empty_ligue(self):
         c = Club(club_id="999001", name="Unknown")
@@ -77,13 +77,13 @@ class TestClub:
 
 class TestClubMembership:
     def test_active_period(self):
-        m = ClubMembership("1", "069106", date(2022, 1, 1), date(2024, 12, 31))
+        m = ClubMembership("1", "075901", date(2022, 1, 1), date(2024, 12, 31))
         assert m.is_active(date(2023, 6, 1))
         assert not m.is_active(date(2021, 12, 31))
         assert not m.is_active(date(2025, 1, 1))
 
     def test_open_ended_membership_is_active_today(self):
-        assert ClubMembership("1", "069106", date(2000, 1, 1)).is_active()
+        assert ClubMembership("1", "075901", date(2000, 1, 1)).is_active()
 
 
 class TestEvent:

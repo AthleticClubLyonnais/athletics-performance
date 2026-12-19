@@ -7,6 +7,17 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.2.0] - 2026-12-19
+
+### Changed
+- **The package is now club-agnostic** (breaking): nothing specific to Athletic Club Lyonnais remains in the library
+  - `siffa`: the hard-coded `CLUB_NUMBERS` and `CLUB_LABEL_WORDS` are replaced by the `ClubSections` dataclass (`numbers`, `label_words`, `ClubSections.section_of`); `section_of_club` and `read_siffa_exports` take an optional `sections` argument. By default nothing is deduced: the origin of a line is only what the `LICENCE` column says
+  - `club_records`: the default records workbook prefix is `club_records` instead of `acl_records_club`; `records_workbook_name` and `records_workbook_date` accept a `prefix` argument, and the legacy `records_club_ACL_*` names are no longer recognised
+  - `club_records`: the labels of the record periods (formerly hard-coded) are given by the new `periods` argument, a sequence of `(first year, label)` pairs; without it the *period* column is left empty
+- Documentation, examples, notebooks and tests use synthetic data and neutral club names
+
+## [0.1.0] - 2026-12-19
+
 ### Added
 - `club_records`: `records_workbook_name` and `records_workbook_date`; the records workbook is now named `acl_records_club_YYYYMMDD.xlsx` (dated copy) and `acl_records_club_latest.xlsx` (stable copy overwritten at each run); the former `records_club_ACL_YYYYMMDD[_vN].xlsx` names are still understood
 - `read_siffa_exports`: when the `LICENCE` column is absent or empty, the club of origin (ACL, ACD, ACM, ACT) is deduced from the club label and number of the line (`section_of_club`, `CLUB_NUMBERS`)

@@ -54,16 +54,16 @@ Example: Save Raw Import
     importer = AthleFrImporter(data_store=store)
 
     # Fetch raw data
-    raw_df = importer.fetch_data(club_id="069106", season=2026)
+    raw_df = importer.fetch_data(club_id="075901", season=2026)
 
     # Save to bronze (immutable)
     medallion.save_bronze(
         raw_df,
-        'ac_lyon_april_2026'
+        'ac_exemple_april_2026'
     )
 
     # Later: verify the bronze data is unchanged
-    verified = medallion.load_bronze('ac_lyon_april_2026')
+    verified = medallion.load_bronze('ac_exemple_april_2026')
     assert len(verified) == len(raw_df)  # No loss of data
 
 Silver Layer: Processed & Feature-Engineered Data
@@ -128,8 +128,8 @@ Example: Process Pipeline (Bronze → Silver)
 
     # Execute pipeline
     processed = medallion.process_pipeline(
-        bronze_name='ac_lyon_april_2026',
-        silver_name='ac_lyon_april_2026_processed',
+        bronze_name='ac_exemple_april_2026',
+        silver_name='ac_exemple_april_2026_processed',
         transformations=transformations
     )
 
@@ -145,8 +145,8 @@ Create different silver versions for different use cases:
 
     # Version 1: Minimal processing
     medallion.process_pipeline(
-        'ac_lyon_april_2026',
-        'ac_lyon_april_minimal',
+        'ac_exemple_april_2026',
+        'ac_exemple_april_minimal',
         [
             lambda df: df.drop_duplicates(subset=['perf_id']),
             lambda df: df.dropna(subset=['performance']),
@@ -155,8 +155,8 @@ Create different silver versions for different use cases:
 
     # Version 2: Full scoring
     medallion.process_pipeline(
-        'ac_lyon_april_2026',
-        'ac_lyon_april_scored',
+        'ac_exemple_april_2026',
+        'ac_exemple_april_scored',
         [
             lambda df: df.drop_duplicates(subset=['perf_id']),
             lambda df: df.assign(
@@ -168,11 +168,11 @@ Create different silver versions for different use cases:
 
     # Version 3: Regional aggregation
     medallion.process_pipeline(
-        'ac_lyon_april_2026',
-        'ac_lyon_april_regional',
+        'ac_exemple_april_2026',
+        'ac_exemple_april_regional',
         [
             lambda df: df.drop_duplicates(subset=['perf_id']),
-            lambda df: df[df['region'] == 'ARA'],  # Filter to region
+            lambda df: df[df['region'] == 'I-F'],  # Filter to region
         ]
     )
 
@@ -208,8 +208,8 @@ Example: Analytics Pipeline (Silver → Gold)
         return df.loc[df.groupby('event_name')['perf_float'].idxmin()]
 
     medallion.analytics_pipeline(
-        silver_name='ac_lyon_april_2026_processed',
-        gold_name='ac_lyon_records',
+        silver_name='ac_exemple_april_2026_processed',
+        gold_name='ac_exemple_records',
         aggregation_func=club_records
     )
 
@@ -224,8 +224,8 @@ Multiple Gold Datasets
         return df.loc[df.groupby('event_name')['perf_float'].idxmin()]
 
     medallion.analytics_pipeline(
-        'ac_lyon_april_2026_processed',
-        'ac_lyon_records',
+        'ac_exemple_april_2026_processed',
+        'ac_exemple_records',
         get_records
     )
 
@@ -237,8 +237,8 @@ Multiple Gold Datasets
         ]
 
     medallion.analytics_pipeline(
-        'ac_lyon_april_2026_processed',
-        'ac_lyon_rankings',
+        'ac_exemple_april_2026_processed',
+        'ac_exemple_rankings',
         get_rankings
     )
 
@@ -252,8 +252,8 @@ Multiple Gold Datasets
         ]).reset_index()
 
     medallion.analytics_pipeline(
-        'ac_lyon_april_2026_processed',
-        'ac_lyon_trends',
+        'ac_exemple_april_2026_processed',
+        'ac_exemple_trends',
         get_trends
     )
 
@@ -277,11 +277,11 @@ Complete End-to-End Example
     # =========================
 
     # Fetch and save raw data
-    raw_df = importer.fetch_data(club_id="069106", season=2026)
-    medallion.save_bronze(raw_df, 'ac_lyon_2026')
+    raw_df = importer.fetch_data(club_id="075901", season=2026)
+    medallion.save_bronze(raw_df, 'ac_exemple_2026')
 
     # Verify bronze (immutable)
-    bronze = medallion.load_bronze('ac_lyon_2026')
+    bronze = medallion.load_bronze('ac_exemple_2026')
     print(f"Bronze layer: {len(bronze)} raw performances")
 
     # =========================
@@ -312,8 +312,8 @@ Complete End-to-End Example
         return df
 
     silver = medallion.process_pipeline(
-        bronze_name='ac_lyon_2026',
-        silver_name='ac_lyon_2026_processed',
+        bronze_name='ac_exemple_2026',
+        silver_name='ac_exemple_2026_processed',
         transformations=[process_for_analysis]
     )
     print(f"Silver layer: {len(silver)} processed performances")
@@ -328,8 +328,8 @@ Complete End-to-End Example
         return df.loc[df.groupby('event_name')['perf_float'].idxmin()]
 
     records = medallion.analytics_pipeline(
-        silver_name='ac_lyon_2026_processed',
-        gold_name='ac_lyon_records',
+        silver_name='ac_exemple_2026_processed',
+        gold_name='ac_exemple_records',
         aggregation_func=create_records
     )
     print(f"Gold layer (records): {len(records)} events")
@@ -343,8 +343,8 @@ Complete End-to-End Example
         }).reset_index()
 
     trends = medallion.analytics_pipeline(
-        silver_name='ac_lyon_2026_processed',
-        gold_name='ac_lyon_trends',
+        silver_name='ac_exemple_2026_processed',
+        gold_name='ac_exemple_trends',
         aggregation_func=create_trends
     )
 
@@ -355,7 +355,7 @@ Complete End-to-End Example
     from athletics_performance import PerformanceCatalogue
 
     # Load gold and create catalogue
-    records_df = medallion.load_gold('ac_lyon_records')
+    records_df = medallion.load_gold('ac_exemple_records')
     catalogue = PerformanceCatalogue.from_dataframe(records_df)
 
     # Answer business questions
@@ -368,7 +368,7 @@ Complete End-to-End Example
     print(f"  Date: {record.date}")
 
     # Trends analysis
-    trends_df = medallion.load_gold('ac_lyon_trends')
+    trends_df = medallion.load_gold('ac_exemple_trends')
     print(f"\nPerformance Trends: {len(trends_df)} month-event combinations")
 
 Data Quality Checks
@@ -398,8 +398,8 @@ At each layer, validate data quality:
         return df
 
     medallion.process_pipeline(
-        'ac_lyon_2026',
-        'ac_lyon_2026_processed',
+        'ac_exemple_2026',
+        'ac_exemple_2026_processed',
         [process_with_validation]
     )
 
@@ -420,23 +420,23 @@ Rebuild upper layers from lower ones without re-importing:
 
     # Regenerate silver with new scoring
     medallion.process_pipeline(
-        'ac_lyon_2026',
-        'ac_lyon_2026_processed_v2',
+        'ac_exemple_2026',
+        'ac_exemple_2026_processed_v2',
         [new_scoring_function],
         overwrite=True
     )
 
     # Regenerate gold from new silver
     medallion.analytics_pipeline(
-        'ac_lyon_2026_processed_v2',
-        'ac_lyon_records_v2',
+        'ac_exemple_2026_processed_v2',
+        'ac_exemple_records_v2',
         club_records,
         overwrite=True
     )
 
     # Old data intact for comparison
-    old_records = medallion.load_gold('ac_lyon_records')
-    new_records = medallion.load_gold('ac_lyon_records_v2')
+    old_records = medallion.load_gold('ac_exemple_records')
+    new_records = medallion.load_gold('ac_exemple_records_v2')
 
 Key Benefits
 ------------

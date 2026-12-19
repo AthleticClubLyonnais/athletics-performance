@@ -19,7 +19,7 @@ from athletics_performance import (
 
 def main() -> None:
     athlete = Athlete(
-        licence="2418367", last_name="Vicaut", first_name="Jimmy", yob=1992, sex="M"
+        licence="5038216", last_name="Brunet", first_name="Julien", yob=1992, sex="M"
     )
     perf = Performance(
         perf_id="demo-1",

@@ -6,7 +6,7 @@
 
 A Python library for managing athletics results data — athletes, clubs, events, performances, and scoring tables — following a normalised relational model.
 
-Built for the **Athletic Club du Lyonnais (ACL)**.
+Generic and usable by any athletics club; it was originally developed for the **Athletic Club du Lyonnais (ACL)**.
 
 ## Features
 
@@ -85,14 +85,14 @@ from athletics_performance import Athlete
 
 # Create an athlete
 athlete = Athlete(
-    licence="2418367",
-    last_name="Vicaut",
-    first_name="Jimmy",
+    licence="5038216",
+    last_name="Brunet",
+    first_name="Julien",
     yob=1992,
     sex="M"
 )
 
-print(athlete.full_name)           # "Jimmy Vicaut"
+print(athlete.full_name)           # "Julien Brunet"
 print(athlete.category(yos=2026))  # "SEM" (age category)
 ```
 
@@ -102,15 +102,15 @@ print(athlete.category(yos=2026))  # "SEM" (age category)
 from athletics_performance import Club, DEPARTMENT_TO_LIGUE
 
 # Create a club
-club = Club(club_id="069106", name="ACL")
+club = Club(club_id="075901", name="AC Exemple")
 
 # Automatically derived attributes
-print(club.dept_code)    # "069"
-print(club.ligue_code)   # "ARA"
-print(club.ligue_name)   # "Auvergne-Rhône-Alpes"
+print(club.dept_code)    # "075"
+print(club.ligue_code)   # "I-F"
+print(club.ligue_name)   # "Île-de-France"
 
 # Access department-to-league mapping
-print(DEPARTMENT_TO_LIGUE["069"])  # ("ARA", "Auvergne-Rhône-Alpes")
+print(DEPARTMENT_TO_LIGUE["075"])  # ("I-F", "Île-de-France")
 ```
 
 ### Club Membership
@@ -121,8 +121,8 @@ from athletics_performance import ClubMembership
 
 # Track athlete club membership
 membership = ClubMembership(
-    athlete_id="2418367",
-    club_id="069106",
+    athlete_id="5038216",
+    club_id="075901",
     start_date=date(2022, 1, 1),
     end_date=None  # Still active
 )
@@ -307,7 +307,7 @@ from athletics_performance import (
 
 diag = Diagnostics()
 rows = read_siffa_exports("data/perfs", diag)                       # one CSV per club and season
-records = read_records_workbook("data/acl_records_club_latest.xlsx", diag)  # club records
+records = read_records_workbook("data/club_records_latest.xlsx", diag)  # club records
 events = list(dict.fromkeys(r.event for r in records))
 history = build_club_results(rows, events, diag)                     # list[ClubResult]
 
@@ -326,7 +326,7 @@ See `docs/guide_club_dashboard.rst`.
 from datetime import date
 from athletics_performance import Athlete, Event, Performance
 
-athlete = Athlete(licence="2418367", last_name="Vicaut", first_name="Jimmy", yob=1992, sex="M")
+athlete = Athlete(licence="5038216", last_name="Brunet", first_name="Julien", yob=1992, sex="M")
 event = Event(event_id="100m", name="100 mètres", measurement="time", unit="s")
 
 # Create performance with object references
@@ -338,7 +338,7 @@ perf = Performance(
     unit="s",
     athlete=athlete,
     event=event,
-    club_id_snapshot="069106",
+    club_id_snapshot="075901",
     category_snapshot="SEM",
 )
 
@@ -352,7 +352,7 @@ perf2 = Performance(
     result_value=12.10,
     measurement="time",
     unit="s",
-    athlete_id="2418367",
+    athlete_id="5038216",
     event_id="100m",
 )
 ```
@@ -413,7 +413,7 @@ importer = AthleFrImporter(data_store=store)
 
 # Import performances for a club
 importer.import_to_parquet(
-    club_id="069106",           # ACL club ID
+    club_id="075901",           # your FFA club ID
     season=2026,
     handle_duplicates="skip"    # Skip if already imported
 )
@@ -444,12 +444,12 @@ from athletics_performance.medallion import PerformanceMedallion
 medallion = PerformanceMedallion(store)
 
 # Bronze: Save raw imported data
-medallion.save_bronze(raw_df, 'ac_lyon_april_2026')
+medallion.save_bronze(raw_df, 'ac_exemple_april_2026')
 
 # Silver: Process with transformations (dedupe, score, clean)
 medallion.process_pipeline(
-    bronze_name='ac_lyon_april_2026',
-    silver_name='ac_lyon_april_2026_processed',
+    bronze_name='ac_exemple_april_2026',
+    silver_name='ac_exemple_april_2026_processed',
     transformations=[
         lambda df: df.drop_duplicates(subset=['perf_id']),
         lambda df: df.assign(score=df['perf'].apply(compute_score)),
@@ -463,13 +463,13 @@ def club_records(df):
     return df.loc[df.groupby('event_name')['result_value'].idxmin()]
 
 medallion.analytics_pipeline(
-    silver_name='ac_lyon_april_2026_processed',
-    gold_name='ac_lyon_records',
+    silver_name='ac_exemple_april_2026_processed',
+    gold_name='ac_exemple_records',
     aggregation_func=club_records
 )
 
 # Load analytics data for dashboards
-records = medallion.load_gold('ac_lyon_records')
+records = medallion.load_gold('ac_exemple_records')
 ```
 
 ## Storage & Configuration

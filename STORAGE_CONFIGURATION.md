@@ -20,7 +20,7 @@ data_store = LocalDataStore('/data/athletics')
 importer = AthleFrImporter(data_store=data_store)
 
 # Import performances
-importer.import_to_parquet(club_id="069106", season=2026)
+importer.import_to_parquet(club_id="075901", season=2026)
 ```
 
 ### 2. AWS S3
@@ -39,7 +39,7 @@ data_store = S3DataStore(
 importer = AthleFrImporter(data_store=data_store)
 
 # Import performances (stored in S3)
-importer.import_to_parquet(club_id="069106", season=2026)
+importer.import_to_parquet(club_id="075901", season=2026)
 ```
 
 ### 3. Configuration via Environment Variables
@@ -170,7 +170,7 @@ data_store = S3DataStore(
 # 2. Import (Bronze)
 importer = AthleFrImporter(data_store=data_store)
 importer.import_to_parquet(
-    club_id='069106',
+    club_id='075901',
     season=2026,
     handle_duplicates='skip'  # Skip if already imported
 )

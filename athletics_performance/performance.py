@@ -33,7 +33,7 @@ Examples
 --------
 >>> from datetime import date
 >>> from athletics_performance import Athlete, Event, Performance
->>> athlete = Athlete(licence="2418367", last_name="Vicaut", first_name="Jimmy", yob=1992, sex="M")
+>>> athlete = Athlete(licence="5038216", last_name="Brunet", first_name="Julien", yob=1992, sex="M")
 >>> event = Event(event_id="100m", name="100 mètres", measurement="time", unit="s")
 >>> Performance(
 ...     perf_id="P1",
@@ -45,7 +45,7 @@ Examples
 ...     event=event,
 ...     category_snapshot="M1M",
 ... )
-Performance(perf_id='P1', athlete_id='2418367', event_id='100m', date=datetime.date(2026, 3, 15), result_value=12.34, unit='s')
+Performance(perf_id='P1', athlete_id='5038216', event_id='100m', date=datetime.date(2026, 3, 15), result_value=12.34, unit='s')
 """
 
 from __future__ import annotations

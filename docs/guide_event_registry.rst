@@ -93,8 +93,8 @@ The event registry is designed to be applied in the silver layer, during data pr
     # Apply transformation
     medallion = PerformanceMedallion(store)
     silver_df = medallion.process_pipeline(
-        bronze_name='ac_lyon_2026',
-        silver_name='ac_lyon_2026_normalized',
+        bronze_name='ac_exemple_2026',
+        silver_name='ac_exemple_2026_normalized',
         transformations=[normalize_events]
     )
 
@@ -115,7 +115,7 @@ Complete Example: Bronze → Silver → Gold
 
     # Phase 1: Import (Bronze)
     # Assume raw data from athle.fr is already in bronze layer
-    bronze = medallion.load_bronze('ac_lyon_2026')
+    bronze = medallion.load_bronze('ac_exemple_2026')
 
     # Phase 2: Process (Silver) - Normalize events
     def process_with_normalized_events(df):
@@ -151,8 +151,8 @@ Complete Example: Bronze → Silver → Gold
         return df
 
     silver_df = medallion.process_pipeline(
-        bronze_name='ac_lyon_2026',
-        silver_name='ac_lyon_2026_processed',
+        bronze_name='ac_exemple_2026',
+        silver_name='ac_exemple_2026_processed',
         transformations=[process_with_normalized_events]
     )
 
@@ -162,13 +162,13 @@ Complete Example: Bronze → Silver → Gold
         return df.loc[df.groupby('event_id')['perf_float'].idxmin()]
 
     records_df = medallion.analytics_pipeline(
-        silver_name='ac_lyon_2026_processed',
-        gold_name='ac_lyon_records',
+        silver_name='ac_exemple_2026_processed',
+        gold_name='ac_exemple_records',
         aggregation_func=club_records_by_event
     )
 
     # Phase 4: Analysis
-    gold = medallion.load_gold('ac_lyon_records')
+    gold = medallion.load_gold('ac_exemple_records')
 
     # Find long jump record
     lj_record = gold[gold['event_id'] == 'long_jump']
@@ -371,7 +371,7 @@ Use the event mapping validation tools to detect and correct these issues.
     medallion = PerformanceMedallion(store)
 
     # Load bronze data
-    bronze_df = medallion.load_bronze('ac_lyon_2026')
+    bronze_df = medallion.load_bronze('ac_exemple_2026')
 
     # Validate event mappings
     report = validate_event_mapping(bronze_df, event_column='event_name')
@@ -443,8 +443,8 @@ Edit ``athletics_performance/data/event_mapping_overrides.yaml``:
 
     # Process to silver layer
     silver_df = medallion.process_pipeline(
-        'ac_lyon_2026',
-        'ac_lyon_2026_processed',
+        'ac_exemple_2026',
+        'ac_exemple_2026_processed',
         [normalize_events_with_validation]
     )
 
@@ -459,16 +459,16 @@ If you discover a mapping mistake after processing:
 
     # Reprocess bronze to silver (no re-import needed!)
     silver_df = medallion.process_pipeline(
-        'ac_lyon_2026',
-        'ac_lyon_2026_processed',
+        'ac_exemple_2026',
+        'ac_exemple_2026_processed',
         [normalize_events_with_validation],
         overwrite=True  # Update silver layer
     )
 
     # Regenerate gold from corrected silver
     medallion.analytics_pipeline(
-        'ac_lyon_2026_processed',
-        'ac_lyon_records',
+        'ac_exemple_2026_processed',
+        'ac_exemple_records',
         club_records,
         overwrite=True
     )
@@ -492,7 +492,7 @@ If you discover a mapping mistake after processing:
     medallion = PerformanceMedallion(store)
 
     # Load bronze data
-    bronze = medallion.load_bronze('ac_lyon_2026')
+    bronze = medallion.load_bronze('ac_exemple_2026')
 
     # ===== Phase 1: Validate =====
     print("\n=== VALIDATION PHASE ===")
@@ -524,8 +524,8 @@ If you discover a mapping mistake after processing:
 
     try:
         silver = medallion.process_pipeline(
-            'ac_lyon_2026',
-            'ac_lyon_2026_processed',
+            'ac_exemple_2026',
+            'ac_exemple_2026_processed',
             [process_with_validation]
         )
         print(f"SUCCESS: {len(silver)} valid performances in silver layer")
@@ -540,8 +540,8 @@ If you discover a mapping mistake after processing:
         return df.loc[df.groupby('event_id')['perf_float'].idxmin()]
 
     gold = medallion.analytics_pipeline(
-        'ac_lyon_2026_processed',
-        'ac_lyon_records',
+        'ac_exemple_2026_processed',
+        'ac_exemple_records',
         club_records
     )
     print(f"SUCCESS: {len(gold)} club records in gold layer")

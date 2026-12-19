@@ -64,6 +64,7 @@ from .outdoor import (
 from .siffa import (
     STANDARD_EVENTS,
     ClubHistory,
+    ClubSections,
     ClubResult,
     build_club_results,
     parse_siffa_value,
@@ -101,6 +102,7 @@ __all__ = [
     "BeatenRelayRecord",
     "STANDARD_EVENTS",
     "ClubHistory",
+    "ClubSections",
     "ClubRecord",
     "ClubResult",
     "OutdoorHistory",

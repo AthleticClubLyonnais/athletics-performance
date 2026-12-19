@@ -1,4 +1,4 @@
-"""Demo data for the examples: a few well-known French athletes and their records.
+"""Demo data for the examples: a few fictitious athletes and club records.
 
 ``make_demo_data(folder)`` writes, inside *folder*:
 
@@ -6,11 +6,12 @@
 * ``records.xlsx``     -- a club-records workbook (previous holders are anonymous),
 * ``exclusions.txt``   -- the GDPR opt-out file (one licence per line).
 
-The performances are the French records of Christine Arron, Marie-José Pérec,
-Jimmy Vicaut and Leslie Djhone (date, place and wind as published by the
-federation), as if they had been run for the club.  Everything else is made up:
-licence numbers, club, meeting name, and two fictional athletes (DURAND Alex,
-PETIT Lea) used for the GDPR opt-out.
+The performances are modelled on French records (date, place and wind of the
+original performances) but attributed to fictitious athletes (BRUNET Julien,
+FONTAINE Sophie, MERCIER Camille, ROUSSEAU Antoine), as if they had been run for
+the club.  Everything else is made up too: licence numbers, club, meeting name,
+and two more fictional athletes (DURAND Alex, PETIT Lea) used for the GDPR
+opt-out.
 """
 
 from __future__ import annotations
@@ -52,8 +53,8 @@ def _line(
     c[1], c[2], c[4] = date, "Meeting de demonstration", city
     c[7], c[12], c[13], c[19] = "PI", code, event, perf
     c[26], c[30], c[31], c[32] = "E", wind, last, first
-    c[34], c[35], c[36], c[37], c[39] = "SE", sex, birth, licence, "ACL"
-    return ";".join([*c, "ACL"])
+    c[34], c[35], c[36], c[37], c[39] = "SE", sex, birth, licence, "AC Exemple"
+    return ";".join([*c, "ACE"])
 
 
 def _record(key, event, sex, perf, value, holder, year, *, relay=0):
@@ -77,9 +78,9 @@ def make_demo_data(folder: str | Path) -> dict[str, Path]:
             "04/07/2015",
             "100m",
             "9''86",
-            "VICAUT",
-            "Jimmy",
-            "2418367",
+            "BRUNET",
+            "Julien",
+            "5038216",
             "1992",
             city="SAINT-DENIS",
             wind="+1,3",
@@ -88,9 +89,9 @@ def make_demo_data(folder: str | Path) -> dict[str, Path]:
             "19/08/1998",
             "100m",
             "10''73",
-            "ARRON",
-            "Christine",
-            "2503915",
+            "FONTAINE",
+            "Sophie",
+            "4817392",
             "1973",
             city="BUDAPEST",
             wind="+2,0",
@@ -100,9 +101,9 @@ def make_demo_data(folder: str | Path) -> dict[str, Path]:
             "02/07/1993",
             "200m",
             "21''99",
-            "PEREC",
-            "Marie-Jose",
-            "2174820",
+            "MERCIER",
+            "Camille",
+            "4261905",
             "1968",
             city="VILLENEUVE-D'ASCQ",
             wind="+1,1",
@@ -113,9 +114,9 @@ def make_demo_data(folder: str | Path) -> dict[str, Path]:
             "29/07/1996",
             "400m",
             "48''25",
-            "PEREC",
-            "Marie-Jose",
-            "2174820",
+            "MERCIER",
+            "Camille",
+            "4261905",
             "1968",
             city="ATLANTA",
             sex="F",
@@ -125,9 +126,9 @@ def make_demo_data(folder: str | Path) -> dict[str, Path]:
             "29/08/2007",
             "400m",
             "44''46",
-            "DJHONE",
-            "Leslie",
-            "2096743",
+            "ROUSSEAU",
+            "Antoine",
+            "4590283",
             "1981",
             city="OSAKA",
             code="102",
