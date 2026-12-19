@@ -1,6 +1,6 @@
 # athletics-performance
 
-[![PyPI version](https://badge.fury.io/py/athletics_performance.svg)](https://pypi.org/project/athletics_performance/)
+[![PyPI version](https://img.shields.io/pypi/v/athletics-performance.svg)](https://pypi.org/project/athletics-performance/)
 [![Test and Lint](https://github.com/AthleticClubLyonnais/athletics-performance/workflows/Test%20and%20Lint/badge.svg)](https://github.com/AthleticClubLyonnais/athletics-performance/actions)
 [![Documentation](https://github.com/AthleticClubLyonnais/athletics-performance/workflows/Build%20Documentation/badge.svg)](https://github.com/AthleticClubLyonnais/athletics-performance/actions)
 
@@ -35,6 +35,7 @@ Generic and usable by any athletics club; it was originally developed for the **
 
 ### Club Dashboards (SI-FFA)
 - **SI-FFA exports** — validated reading of club exports, attachment of every line to a club event (`read_siffa_exports`, `build_club_results`, `ClubResult`)
+- **athle.fr results base** — read the public results of a club back to a date (`fetch_base_athle`, `months_ago`), laid out like a SI-FFA export (`to_siffa_rows`, `write_siffa_csv`)
 - **Club records** — records workbook reader, relay record detection, verification report (`read_records_workbook`, `analyze_relays`)
 - **Manual entries & GDPR** — results typed by hand, opt-out by licence (`read_manual_entries`, `Exclusions`)
 - **Rules** — wind limit, masters brackets, athletics season (`is_wind_legal`, `masters_bracket`, `Performance.season_of`)
@@ -60,6 +61,7 @@ Importing the package is cheap (< 1 s): scoring tables are loaded on first use.
 ### Examples and notebook
 
 - [`examples/`](examples/) — runnable scripts (scoring, club dashboard) on synthetic data
+- [`notebooks/performance_baseathle.ipynb`](notebooks/performance_baseathle.ipynb) — reading the athle.fr results base (offline on fictitious pages; an optional cell downloads live with `ATHLE_LIVE=1`)
 - [`notebooks/club_dashboard.ipynb`](notebooks/club_dashboard.ipynb) — step-by-step tour of the SI-FFA / club-records modules
 
 ### Scoring data
@@ -316,6 +318,16 @@ relays = analyze_relays(history.results, records, exclusions=exclusions)
 print(len(history.results), "results,", len(relays.events), "relay record(s) beaten")
 
 perf = history.results[0].to_performance()                           # regular Performance
+```
+
+Without SI-FFA access, the public results of athle.fr give the same table for the last months:
+
+```python
+from athletics_performance import build_club_results, fetch_base_athle, months_ago
+
+history = fetch_base_athle("075901", since=months_ago(3))      # your FFA club number
+rows = history.to_siffa_rows(club_id="075901")                  # SI-FFA layout
+results = build_club_results(rows).results
 ```
 
 See `docs/guide_club_dashboard.rst`.
@@ -663,6 +675,9 @@ uv run pytest --cov=athletics_performance --cov-report=term
 
 # Skip the slow tests (Jupyter kernel)
 uv run pytest -m "not slow"
+
+# Check that athle.fr still has the layout the parser expects (downloads one page)
+uv run pytest -m network tests/test_baseathle.py
 
 # Run a specific test file
 uv run pytest tests/test_athlete.py
