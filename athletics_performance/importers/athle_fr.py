@@ -1,7 +1,7 @@
 """Importer for performances from athle.fr website."""
 
 from pathlib import Path
-from typing import Optional
+from typing import Any, Optional
 
 import pandas as pd
 import requests
@@ -43,7 +43,7 @@ class AthleFrImporter(PerformanceImporter):
         """Identifier for athle.fr source."""
         return "athle_fr"
 
-    def fetch_data(
+    def fetch_data(  # type: ignore[override]
         self, club_id: str, season: int = 2026, mode: int = 1, **kwargs
     ) -> pd.DataFrame:
         """Fetch performance data from athle.fr for a specific club.
@@ -64,7 +64,7 @@ class AthleFrImporter(PerformanceImporter):
         pd.DataFrame
             Raw HTML table data from the page
         """
-        params = {
+        params: dict[str, Any] = {
             "frmbase": "resultats",
             "frmmode": mode,
             "frmsaison": season,

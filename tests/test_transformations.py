@@ -3,11 +3,9 @@
 import pytest
 import pandas as pd
 from datetime import datetime
-from pathlib import Path
 from athletics_performance.transformations import (
     Correction,
     TransformationRule,
-    CorrectionRecord,
     load_transformation_rules,
     identify_performances,
     apply_correction,
@@ -81,7 +79,10 @@ class TestTransformationRuleDataclass:
             rule_id="fix_date_001",
             description="Fix date",
             applies_to={"selector": "perf_ids", "values": ["perf_001"]},
-            metadata={"reviewer": "John Doe", "source_file": "import_batch_20260425.csv"},
+            metadata={
+                "reviewer": "John Doe",
+                "source_file": "import_batch_20260425.csv",
+            },
         )
         assert rule.metadata["reviewer"] == "John Doe"
         assert rule.metadata["source_file"] == "import_batch_20260425.csv"
@@ -182,13 +183,15 @@ class TestIdentifyPerformances:
     @pytest.fixture
     def sample_df(self):
         """Create sample dataframe."""
-        return pd.DataFrame({
-            "perf_id": ["p1", "p2", "p3", "p4", "p5"],
-            "athlete_id": ["a1", "a2", "a1", "a3", "a1"],
-            "event_id": ["100m", "long_jump", "100m", "high_jump", "100m"],
-            "result_value": [10.5, 6.8, 10.2, 1.9, 10.1],
-            "location": ["Paris", "London", "Paris", "Paris", "Berlin"],
-        })
+        return pd.DataFrame(
+            {
+                "perf_id": ["p1", "p2", "p3", "p4", "p5"],
+                "athlete_id": ["a1", "a2", "a1", "a3", "a1"],
+                "event_id": ["100m", "long_jump", "100m", "high_jump", "100m"],
+                "result_value": [10.5, 6.8, 10.2, 1.9, 10.1],
+                "location": ["Paris", "London", "Paris", "Paris", "Berlin"],
+            }
+        )
 
     def test_identify_by_perf_ids(self, sample_df):
         """Identify performances by explicit perf_id list."""
@@ -263,11 +266,13 @@ class TestApplyCorrection:
     @pytest.fixture
     def sample_df(self):
         """Create sample dataframe."""
-        return pd.DataFrame({
-            "perf_id": ["p1", "p2", "p3"],
-            "date": ["2025-03-15", "2025-06-20", "2025-12-01"],
-            "result_value": [10.5, 20.0, 100.0],
-        })
+        return pd.DataFrame(
+            {
+                "perf_id": ["p1", "p2", "p3"],
+                "date": ["2025-03-15", "2025-06-20", "2025-12-01"],
+                "result_value": [10.5, 20.0, 100.0],
+            }
+        )
 
     def test_apply_simple_replacement(self, sample_df):
         """Apply correction with new_value."""
@@ -300,13 +305,15 @@ class TestApplyTransformations:
     @pytest.fixture
     def sample_df(self):
         """Create sample dataframe."""
-        return pd.DataFrame({
-            "perf_id": ["p1", "p2", "p3"],
-            "athlete_id": ["a1", "a2", "a1"],
-            "date": ["2025-03-15", "2025-06-20", "2025-12-01"],
-            "result_value": [10.5, 20.0, 100.0],
-            "location": ["Paris", "Paris", "Berlin"],
-        })
+        return pd.DataFrame(
+            {
+                "perf_id": ["p1", "p2", "p3"],
+                "athlete_id": ["a1", "a2", "a1"],
+                "date": ["2025-03-15", "2025-06-20", "2025-12-01"],
+                "result_value": [10.5, 20.0, 100.0],
+                "location": ["Paris", "Paris", "Berlin"],
+            }
+        )
 
     def test_apply_no_rules(self, sample_df):
         """Apply with no rules returns unchanged dataframe."""
@@ -327,8 +334,12 @@ class TestApplyTransformations:
         )
         df_silver, manifest = apply_transformations(sample_df, [rule])
 
-        assert df_silver.loc[df_silver["perf_id"] == "p1", "date"].iloc[0] == "2026-03-15"
-        assert df_silver.loc[df_silver["perf_id"] == "p2", "date"].iloc[0] == "2025-06-20"
+        assert (
+            df_silver.loc[df_silver["perf_id"] == "p1", "date"].iloc[0] == "2026-03-15"
+        )
+        assert (
+            df_silver.loc[df_silver["perf_id"] == "p2", "date"].iloc[0] == "2025-06-20"
+        )
         assert len(manifest) == 1
         assert manifest.iloc[0]["rule_id"] == "fix_date"
         assert manifest.iloc[0]["perf_id"] == "p1"
@@ -353,8 +364,12 @@ class TestApplyTransformations:
         ]
         df_silver, manifest = apply_transformations(sample_df, rules)
 
-        assert df_silver.loc[df_silver["perf_id"] == "p1", "date"].iloc[0] == "2026-03-15"
-        assert df_silver.loc[df_silver["perf_id"] == "p2", "location"].iloc[0] == "London"
+        assert (
+            df_silver.loc[df_silver["perf_id"] == "p1", "date"].iloc[0] == "2026-03-15"
+        )
+        assert (
+            df_silver.loc[df_silver["perf_id"] == "p2", "location"].iloc[0] == "London"
+        )
         assert len(manifest) == 2
 
     def test_apply_rule_with_condition(self, sample_df):
@@ -366,12 +381,18 @@ class TestApplyTransformations:
                 "selector": "condition",
                 "match": [{"field": "result_value", "gt": 50}],
             },
-            corrections=[Correction(field="result_value", operation="divide", operand=10.0)],
+            corrections=[
+                Correction(field="result_value", operation="divide", operand=10.0)
+            ],
         )
         df_silver, manifest = apply_transformations(sample_df, [rule])
 
-        assert df_silver.loc[df_silver["perf_id"] == "p3", "result_value"].iloc[0] == 10.0
-        assert df_silver.loc[df_silver["perf_id"] == "p1", "result_value"].iloc[0] == 10.5
+        assert (
+            df_silver.loc[df_silver["perf_id"] == "p3", "result_value"].iloc[0] == 10.0
+        )
+        assert (
+            df_silver.loc[df_silver["perf_id"] == "p1", "result_value"].iloc[0] == 10.5
+        )
         assert len(manifest) == 1
 
     def test_apply_multiple_corrections_per_rule(self, sample_df):
@@ -387,8 +408,12 @@ class TestApplyTransformations:
         )
         df_silver, manifest = apply_transformations(sample_df, [rule])
 
-        assert df_silver.loc[df_silver["perf_id"] == "p1", "date"].iloc[0] == "2026-03-15"
-        assert df_silver.loc[df_silver["perf_id"] == "p1", "location"].iloc[0] == "London"
+        assert (
+            df_silver.loc[df_silver["perf_id"] == "p1", "date"].iloc[0] == "2026-03-15"
+        )
+        assert (
+            df_silver.loc[df_silver["perf_id"] == "p1", "location"].iloc[0] == "London"
+        )
         assert len(manifest) == 2
 
     def test_apply_no_tracking(self, sample_df):
@@ -399,9 +424,13 @@ class TestApplyTransformations:
             applies_to={"selector": "perf_ids", "values": ["p1"]},
             corrections=[Correction(field="date", new_value="2026-03-15")],
         )
-        df_silver, manifest = apply_transformations(sample_df, [rule], track_changes=False)
+        df_silver, manifest = apply_transformations(
+            sample_df, [rule], track_changes=False
+        )
 
-        assert df_silver.loc[df_silver["perf_id"] == "p1", "date"].iloc[0] == "2026-03-15"
+        assert (
+            df_silver.loc[df_silver["perf_id"] == "p1", "date"].iloc[0] == "2026-03-15"
+        )
         assert len(manifest) == 0
 
     def test_apply_preserves_bronze(self, sample_df):
@@ -424,28 +453,30 @@ class TestCorrectionManifest:
     @pytest.fixture
     def sample_manifest(self):
         """Create sample manifest dataframe."""
-        return pd.DataFrame([
-            {
-                "rule_id": "fix_date",
-                "perf_id": "p1",
-                "field": "date",
-                "old_value": "2025-03-15",
-                "new_value": "2026-03-15",
-                "applied_date": datetime.now(),
-                "reviewer": "John Doe",
-                "source_file": "import_batch.csv",
-            },
-            {
-                "rule_id": "fix_location",
-                "perf_id": "p2",
-                "field": "location",
-                "old_value": "Paris",
-                "new_value": "London",
-                "applied_date": datetime.now(),
-                "reviewer": "Jane Smith",
-                "source_file": "corrections.yaml",
-            },
-        ])
+        return pd.DataFrame(
+            [
+                {
+                    "rule_id": "fix_date",
+                    "perf_id": "p1",
+                    "field": "date",
+                    "old_value": "2025-03-15",
+                    "new_value": "2026-03-15",
+                    "applied_date": datetime.now(),
+                    "reviewer": "John Doe",
+                    "source_file": "import_batch.csv",
+                },
+                {
+                    "rule_id": "fix_location",
+                    "perf_id": "p2",
+                    "field": "location",
+                    "old_value": "Paris",
+                    "new_value": "London",
+                    "applied_date": datetime.now(),
+                    "reviewer": "Jane Smith",
+                    "source_file": "corrections.yaml",
+                },
+            ]
+        )
 
     def test_save_manifest(self, sample_manifest, tmp_path):
         """Save manifest to parquet file."""
@@ -484,11 +515,13 @@ class TestReproducibility:
     @pytest.fixture
     def sample_df(self):
         """Create sample dataframe."""
-        return pd.DataFrame({
-            "perf_id": ["p1", "p2", "p3"],
-            "date": ["2025-03-15", "2025-06-20", "2025-12-01"],
-            "result_value": [10.5, 20.0, 100.0],
-        })
+        return pd.DataFrame(
+            {
+                "perf_id": ["p1", "p2", "p3"],
+                "date": ["2025-03-15", "2025-06-20", "2025-12-01"],
+                "result_value": [10.5, 20.0, 100.0],
+            }
+        )
 
     def test_verify_reproducible(self, sample_df):
         """Verify reproducibility when rules produce same result."""
@@ -534,13 +567,15 @@ class TestIntegration:
     def test_workflow_detect_and_correct(self, tmp_path):
         """Complete workflow: detect issues and apply corrections."""
         # Bronze data with errors (all numeric data for consistency)
-        df_bronze = pd.DataFrame({
-            "perf_id": ["p1", "p2", "p3"],
-            "athlete_id": ["a1", "a2", "a1"],
-            "location_code": [1, 2, 3],  # numeric location codes
-            "result_value": [10.5, 20.0, 100.0],
-            "score": [100, 200, 300],
-        })
+        df_bronze = pd.DataFrame(
+            {
+                "perf_id": ["p1", "p2", "p3"],
+                "athlete_id": ["a1", "a2", "a1"],
+                "location_code": [1, 2, 3],  # numeric location codes
+                "result_value": [10.5, 20.0, 100.0],
+                "score": [100, 200, 300],
+            }
+        )
 
         # Create transformation rules
         rules = [
@@ -548,14 +583,18 @@ class TestIntegration:
                 rule_id="fix_location_p1",
                 description="Fix location code for p1",
                 applies_to={"selector": "perf_ids", "values": ["p1"]},
-                corrections=[Correction(field="location_code", old_value=1, new_value=2)],
+                corrections=[
+                    Correction(field="location_code", old_value=1, new_value=2)
+                ],
                 metadata={"reviewer": "John Doe"},
             ),
             TransformationRule(
                 rule_id="fix_result_p3",
                 description="Fix decimal in result",
                 applies_to={"selector": "perf_ids", "values": ["p3"]},
-                corrections=[Correction(field="result_value", operation="divide", operand=10.0)],
+                corrections=[
+                    Correction(field="result_value", operation="divide", operand=10.0)
+                ],
                 metadata={"reviewer": "Jane Smith"},
             ),
         ]
@@ -574,7 +613,9 @@ class TestIntegration:
 
         # Verify corrections
         assert df_silver.loc[df_silver["perf_id"] == "p1", "location_code"].iloc[0] == 2
-        assert df_silver.loc[df_silver["perf_id"] == "p3", "result_value"].iloc[0] == 10.0
+        assert (
+            df_silver.loc[df_silver["perf_id"] == "p3", "result_value"].iloc[0] == 10.0
+        )
 
         # Verify manifest saved
         assert manifest_path.exists()
@@ -608,16 +649,24 @@ transformations:
         rules = load_transformation_rules(yaml_content)
 
         # Apply to sample data
-        df_bronze = pd.DataFrame({
-            "perf_id": ["p1", "p2", "p3"],
-            "date": ["2025-06-20", "2025-06-20", "2025-12-01"],
-            "location": ["Paris", "London", "Paris"],
-        })
+        df_bronze = pd.DataFrame(
+            {
+                "perf_id": ["p1", "p2", "p3"],
+                "date": ["2025-06-20", "2025-06-20", "2025-12-01"],
+                "location": ["Paris", "London", "Paris"],
+            }
+        )
 
         df_silver, manifest = apply_transformations(df_bronze, rules)
 
         # Verify corrections applied to Paris locations
-        assert df_silver.loc[df_silver["perf_id"] == "p1", "date"].iloc[0] == "2026-01-01"
-        assert df_silver.loc[df_silver["perf_id"] == "p2", "date"].iloc[0] == "2025-06-20"
-        assert df_silver.loc[df_silver["perf_id"] == "p3", "date"].iloc[0] == "2026-01-01"
+        assert (
+            df_silver.loc[df_silver["perf_id"] == "p1", "date"].iloc[0] == "2026-01-01"
+        )
+        assert (
+            df_silver.loc[df_silver["perf_id"] == "p2", "date"].iloc[0] == "2025-06-20"
+        )
+        assert (
+            df_silver.loc[df_silver["perf_id"] == "p3", "date"].iloc[0] == "2026-01-01"
+        )
         assert len(manifest) == 2

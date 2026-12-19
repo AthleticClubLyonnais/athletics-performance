@@ -11,21 +11,24 @@ performance data during the bronze→silver conversion. All transformations are:
 Transformations are stored alongside bronze/silver parquet files, not in git,
 since they are data artifacts, not code.
 
-Example:
-    bronze_transformations.yaml (stored in data store):
-        transformations:
-          - rule_id: "fix_date_error"
-            applies_to:
-              selector: "perf_ids"
-              values: ["perf_001", "perf_002"]
-            corrections:
-              - field: "date"
-                old_value: "2025-03-15"
-                new_value: "2026-03-15"
+Example
+-------
+``bronze_transformations.yaml`` (stored in the data store)::
 
-    Then during bronze→silver:
-        rules = load_transformation_rules(yaml_content)
-        df_silver, manifest = apply_transformations(df_bronze, rules)
+    transformations:
+      - rule_id: "fix_date_error"
+        applies_to:
+          selector: "perf_ids"
+          values: ["perf_001", "perf_002"]
+        corrections:
+          - field: "date"
+            old_value: "2025-03-15"
+            new_value: "2026-03-15"
+
+Then, during bronze to silver::
+
+    rules = load_transformation_rules(yaml_content)
+    df_silver, manifest = apply_transformations(df_bronze, rules)
 """
 
 from __future__ import annotations
@@ -123,9 +126,7 @@ def load_transformation_rules(yaml_content: str) -> List[TransformationRule]:
     return rules
 
 
-def identify_performances(
-    df: pd.DataFrame, selector: Dict[str, Any]
-) -> List[str]:
+def identify_performances(df: pd.DataFrame, selector: Dict[str, Any]) -> List[str]:
     """Identify which performances match a selector.
 
     Supports:
@@ -174,9 +175,7 @@ def identify_performances(
     return []
 
 
-def apply_correction(
-    df: pd.DataFrame, perf_id: str, correction: Correction
-) -> Any:
+def apply_correction(df: pd.DataFrame, perf_id: str, correction: Correction) -> Any:
     """Apply a single correction to a performance field.
 
     Args:
@@ -240,9 +239,9 @@ def apply_transformations(
                 new_value = apply_correction(df_silver, perf_id, correction)
 
                 # Update dataframe
-                df_silver.loc[
-                    df_silver["perf_id"] == perf_id, correction.field
-                ] = new_value
+                df_silver.loc[df_silver["perf_id"] == perf_id, correction.field] = (
+                    new_value
+                )
 
                 # Track change
                 if track_changes:
@@ -260,9 +259,7 @@ def apply_transformations(
 
     # Convert corrections to dataframe
     if corrections_records:
-        manifest_df = pd.DataFrame(
-            [asdict(r) for r in corrections_records]
-        )
+        manifest_df = pd.DataFrame([asdict(r) for r in corrections_records])
     else:
         manifest_df = pd.DataFrame()
 
@@ -319,9 +316,9 @@ def report_transformations(manifest_df: pd.DataFrame) -> None:
     for rule_id in manifest_df["rule_id"].unique():
         rule_records = manifest_df[manifest_df["rule_id"] == rule_id]
         print(f"  {rule_id}: {len(rule_records)} corrections")
-        for field in rule_records["field"].unique():
-            field_count = len(rule_records[rule_records["field"] == field])
-            print(f"    - {field}: {field_count} changes")
+        for field_name in rule_records["field"].unique():
+            field_count = len(rule_records[rule_records["field"] == field_name])
+            print(f"    - {field_name}: {field_count} changes")
 
     print("\nReviewers:")
     for reviewer in manifest_df["reviewer"].unique():
@@ -349,7 +346,9 @@ def verify_reproducibility(
     Returns:
         True if transformation is reproducible, False otherwise.
     """
-    df_silver_recomputed, _ = apply_transformations(df_bronze, rules, track_changes=False)
+    df_silver_recomputed, _ = apply_transformations(
+        df_bronze, rules, track_changes=False
+    )
 
     # Compare results
     try:

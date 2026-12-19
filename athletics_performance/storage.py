@@ -124,8 +124,9 @@ class S3DataStore(DataStore):
             import boto3
         except ImportError:
             raise ImportError(
-                "boto3 is required for S3 support. " "Install with: pip install boto3"
-            )
+                "boto3 is required for S3 support. "
+                "Install with: pip install 'athletics_performance[s3]'"
+            ) from None
 
         self.bucket = bucket
         self.prefix = prefix.rstrip("/")
@@ -145,8 +146,13 @@ class S3DataStore(DataStore):
         try:
             self.s3_client.head_object(Bucket=self.bucket, Key=self._s3_path(path))
             return True
-        except self.s3_client.exceptions.NoSuchKey:
-            return False
+        except self.s3_client.exceptions.ClientError as exc:
+            # HEAD requests carry no body, so a missing key is reported as a
+            # bare "404" client error rather than a NoSuchKey exception.
+            code = str(exc.response.get("Error", {}).get("Code", ""))
+            if code in {"404", "NoSuchKey", "NotFound"}:
+                return False
+            raise
 
     def read_parquet(self, path: str) -> pd.DataFrame:
         """Read Parquet file from S3."""
@@ -211,11 +217,11 @@ def get_default_data_store(
     Examples
     --------
     >>> # Local storage (default)
-    >>> store = get_default_data_store({'type': 'local', 'path': '/data/athletics'})
-    >>> store = get_default_data_store()  # Uses ~/.athletics_performance/data/
+    >>> store = get_default_data_store({'type': 'local', 'path': '/data/athletics'})  # doctest: +SKIP
+    >>> store = get_default_data_store()  # Uses ~/.athletics_performance/data/  # doctest: +SKIP
 
     >>> # S3 storage
-    >>> store = get_default_data_store({
+    >>> store = get_default_data_store({  # doctest: +SKIP
     ...     'type': 's3',
     ...     'bucket': 'my-athletics-bucket',
     ...     'prefix': 'performances'

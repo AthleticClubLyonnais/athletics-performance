@@ -2,7 +2,7 @@
 
 from abc import ABC, abstractmethod
 from pathlib import Path
-from typing import Optional
+from typing import Any, Literal, Optional
 
 import pandas as pd
 
@@ -37,13 +37,13 @@ class PerformanceImporter(ABC):
         Examples
         --------
         >>> # Local storage with custom path
-        >>> importer = AthleFrImporter(
+        >>> importer = AthleFrImporter(  # doctest: +SKIP
         ...     data_store=LocalDataStore('/data/athletics')
         ... )
 
         >>> # S3 storage
-        >>> from athletics_performance.storage import S3DataStore
-        >>> importer = AthleFrImporter(
+        >>> from athletics_performance.storage import S3DataStore  # doctest: +SKIP
+        >>> importer = AthleFrImporter(  # doctest: +SKIP
         ...     data_store=S3DataStore('my-bucket', 'performances')
         ... )
         """
@@ -60,7 +60,7 @@ class PerformanceImporter(ABC):
             self.data_store = LocalDataStore(base_path=self.data_dir)
 
     @abstractmethod
-    def fetch_data(self, **kwargs) -> pd.DataFrame:
+    def fetch_data(self, **kwargs: Any) -> pd.DataFrame:
         """Fetch performance data from the source.
 
         Returns
@@ -99,7 +99,7 @@ class PerformanceImporter(ABC):
         output_file: Optional[str] = None,
         handle_duplicates: str = "skip",
         **kwargs,
-    ) -> Path:
+    ) -> str:
         """Fetch, parse, and save performances to Parquet.
 
         Parameters
@@ -117,8 +117,8 @@ class PerformanceImporter(ABC):
 
         Returns
         -------
-        Path
-            Path to the saved Parquet file
+        str
+            Name of the saved Parquet file in the data store
         """
         # Fetch raw data
         raw_df = self.fetch_data(**kwargs)
@@ -236,10 +236,10 @@ class PerformanceImporter(ABC):
 
         Examples
         --------
-        >>> def add_scores(df):
+        >>> def add_scores(df):  # doctest: +SKIP
         ...     df['score'] = df['performance'].apply(compute_score)
         ...     return df
-        >>> importer.apply_transformation(
+        >>> importer.apply_transformation(  # doctest: +SKIP
         ...     'data.parquet',
         ...     add_scores,
         ...     'data_scored.parquet'
@@ -296,7 +296,7 @@ class PerformanceImporter(ABC):
     def deduplicate(
         self,
         filename: str,
-        keep: str = "first",
+        keep: Literal["first", "last"] = "first",
         output_file: Optional[str] = None,
     ) -> str:
         """Remove duplicate performances from stored Parquet file.

@@ -30,8 +30,14 @@ Built for the **Athletic Club du Lyonnais (ACL)**.
 - **Responsive Design** — Works on desktop, tablet, and mobile devices
 
 ### Scoring & Analytics
-- **World Athletics Scoring Tables** — Official 2025 scoring table lookup system with PDF-to-parquet conversion
-- **French Youth Categories** — BE and MI category scoring tables with automatic sex-based computation
+- **World Athletics Scoring Tables** — Official 2025 scoring table lookup system stored as parquet
+- **French Youth Categories** — BE and MI points tables (FFA 2025-2028, 1 to 50 points) in the same format as the World Athletics ones
+
+### Club Dashboards (SI-FFA)
+- **SI-FFA exports** — validated reading of club exports, attachment of every line to a club event (`read_siffa_exports`, `build_club_results`, `ClubResult`)
+- **Club records** — records workbook reader, relay record detection, verification report (`read_records_workbook`, `analyze_relays`)
+- **Manual entries & GDPR** — results typed by hand, opt-out by licence (`read_manual_entries`, `Exclusions`)
+- **Rules** — wind limit, masters brackets, athletics season (`is_wind_legal`, `masters_bracket`, `Performance.season_of`)
 
 ### Data Ingestion & Storage
 - **Performance Importers** — Extensible framework for importing from athle.fr and other sources
@@ -42,10 +48,33 @@ Built for the **Athletic Club du Lyonnais (ACL)**.
 ## Installation
 
 ```bash
-pip install athletics_performance
+pip install athletics_performance            # core
+pip install "athletics_performance[s3]"      # + AWS S3 storage backend (boto3, s3fs)
 ```
 
-Requires Python 3.13+
+Requires Python 3.13+. The package ships its data files (World Athletics 2025
+scoring tables, event registry, French youth tables) and is typed (`py.typed`).
+
+Importing the package is cheap (< 1 s): scoring tables are loaded on first use.
+
+### Examples and notebook
+
+- [`examples/`](examples/) — runnable scripts (scoring, club dashboard) on synthetic data
+- [`notebooks/club_dashboard.ipynb`](notebooks/club_dashboard.ipynb) — step-by-step tour of the SI-FFA / club-records modules
+
+### Scoring data
+
+Scoring tables ship as parquet files (`sex, event, points, performance`, in seconds and
+metres), so nothing is parsed at import time:
+
+- World Athletics 2025 (senior categories), built from the official PDF;
+- FFA "points jeunes" 2025-2028 (BE and MI, 1 to 50 points), built from the four FFA PDFs by
+  `scripts/build_youth_tables.py`. Two typos of the official PDFs (non-monotonic values for
+  16/17 points on BEF 2000 m walk and 23/24 points on MIF 1000 m) are kept as published and
+  reported as warnings by the script.
+
+Sex is `"M"` / `"F"` everywhere (`"W"`, `"Homme"`, `"Femme"`... are accepted on input;
+`"X"` is the mixed code of relays).
 
 ## Quick Start
 
@@ -56,15 +85,15 @@ from athletics_performance import Athlete
 
 # Create an athlete
 athlete = Athlete(
-    licence="2275784",
-    last_name="Perrin",
-    first_name="Guillaume",
-    yob=1982,
+    licence="2418367",
+    last_name="Vicaut",
+    first_name="Jimmy",
+    yob=1992,
     sex="M"
 )
 
-print(athlete.full_name)           # "Guillaume Perrin"
-print(athlete.category(yos=2026))  # "M1M" (age category)
+print(athlete.full_name)           # "Jimmy Vicaut"
+print(athlete.category(yos=2026))  # "SEM" (age category)
 ```
 
 ### Club Management
@@ -92,7 +121,7 @@ from athletics_performance import ClubMembership
 
 # Track athlete club membership
 membership = ClubMembership(
-    athlete_id="2275784",
+    athlete_id="2418367",
     club_id="069106",
     start_date=date(2022, 1, 1),
     end_date=None  # Still active
@@ -268,13 +297,36 @@ All visualizations are interactive (hover for details, click to filter, zoom/pan
 
 See [guide_visualizations.rst](docs/guide_visualizations.rst) for complete documentation.
 
+### Club Dashboard Data (SI-FFA)
+
+```python
+from athletics_performance import (
+    Diagnostics, Exclusions, analyze_relays, build_club_results,
+    read_records_workbook, read_siffa_exports,
+)
+
+diag = Diagnostics()
+rows = read_siffa_exports("data/perfs", diag)                       # one CSV per club and season
+records = read_records_workbook("data/acl_records_club_latest.xlsx", diag)  # club records
+events = list(dict.fromkeys(r.event for r in records))
+history = build_club_results(rows, events, diag)                     # list[ClubResult]
+
+exclusions = Exclusions("data/exclusions_licences.txt", history.results)
+relays = analyze_relays(history.results, records, exclusions=exclusions)
+print(len(history.results), "results,", len(relays.events), "relay record(s) beaten")
+
+perf = history.results[0].to_performance()                           # regular Performance
+```
+
+See `docs/guide_club_dashboard.rst`.
+
 ### Performance Records
 
 ```python
 from datetime import date
 from athletics_performance import Athlete, Event, Performance
 
-athlete = Athlete(licence="2275784", last_name="Perrin", first_name="Guillaume", yob=1982, sex="M")
+athlete = Athlete(licence="2418367", last_name="Vicaut", first_name="Jimmy", yob=1992, sex="M")
 event = Event(event_id="100m", name="100 mètres", measurement="time", unit="s")
 
 # Create performance with object references
@@ -287,7 +339,7 @@ perf = Performance(
     athlete=athlete,
     event=event,
     club_id_snapshot="069106",
-    category_snapshot="M1M",
+    category_snapshot="SEM",
 )
 
 print(perf.result_value)  # 12.34
@@ -300,7 +352,7 @@ perf2 = Performance(
     result_value=12.10,
     measurement="time",
     unit="s",
-    athlete_id="2275784",
+    athlete_id="2418367",
     event_id="100m",
 )
 ```
@@ -606,8 +658,11 @@ uv run pre-commit install
 ### Running Tests
 
 ```bash
-# Run all tests with coverage
+# Run all tests (unit tests, doctests, examples, notebook) with coverage
 uv run pytest --cov=athletics_performance --cov-report=term
+
+# Skip the slow tests (Jupyter kernel)
+uv run pytest -m "not slow"
 
 # Run a specific test file
 uv run pytest tests/test_athlete.py
@@ -620,13 +675,16 @@ uv run pytest -k "category"
 
 ```bash
 # Lint code
-uv run ruff check athletics_performance tests
+uv run ruff check athletics_performance tests examples
 
 # Format code
-uv run ruff format athletics_performance tests
+uv run ruff format athletics_performance tests examples
 
 # Check formatting without changing
-uv run ruff format --check athletics_performance tests
+uv run ruff format --check athletics_performance tests examples
+
+# Static typing
+uv run mypy
 ```
 
 ### Documentation
@@ -649,8 +707,9 @@ uv run pre-commit run --all-files
 task test
 task pre-commit
 
-# Build the package
+# Build the package and validate its metadata
 uv build
+uv run twine check dist/*
 ```
 
 ## Release Process
@@ -674,7 +733,7 @@ uv build
 ### Version Management
 
 - Versions are determined by git tags (e.g., `v1.0.0`)
-- The VERSION file is kept in sync and should not be manually edited
+- The publish workflow writes the tag into `athletics_performance/VERSION` before building, so the file should not be edited manually
 - Follow [Semantic Versioning](https://semver.org/) for tag names
 
 See [CONTRIBUTING.md](CONTRIBUTING.md) for detailed contribution guidelines and [CHANGELOG.md](CHANGELOG.md) for release history.

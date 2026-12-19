@@ -2,8 +2,6 @@
 
 import pytest
 import pandas as pd
-from datetime import datetime, timedelta
-from pathlib import Path
 import plotly.graph_objects as go
 
 from athletics_performance.visualizations import (
@@ -25,21 +23,25 @@ def sample_performance_df():
         for athlete in athletes:
             for event in events:
                 # Generate realistic performance data with variability
-                base_time = 12.5 if event == "100m" else 25.0 if event == "200m" else 55.0
+                base_time = (
+                    12.5 if event == "100m" else 25.0 if event == "200m" else 55.0
+                )
                 noise = (hash(f"{date}{athlete}{event}") % 100) / 100 - 0.5
                 result = base_time + noise
 
-                data.append({
-                    "perf_id": f"p_{i}_{athlete}_{event}",
-                    "athlete_id": athlete,
-                    "event_id": event,
-                    "result_value": result,
-                    "date": date,
-                    "unit": "s",
-                    "measurement": "time",
-                    "category_snapshot": "M1M" if athlete == "A001" else "M2M",
-                    "club_id_snapshot": "069106",
-                })
+                data.append(
+                    {
+                        "perf_id": f"p_{i}_{athlete}_{event}",
+                        "athlete_id": athlete,
+                        "event_id": event,
+                        "result_value": result,
+                        "date": date,
+                        "unit": "s",
+                        "measurement": "time",
+                        "category_snapshot": "M1M" if athlete == "A001" else "M2M",
+                        "club_id_snapshot": "069106",
+                    }
+                )
 
     return pd.DataFrame(data)
 

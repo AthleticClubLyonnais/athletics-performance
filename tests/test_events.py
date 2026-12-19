@@ -1,7 +1,6 @@
 """Tests for event registry and normalization."""
 
 import pytest
-from pathlib import Path
 from athletics_performance.events import EventRegistry, EventMetadata
 
 

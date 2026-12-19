@@ -15,6 +15,7 @@ Athletics Performance is a Python library for managing athletics results data wi
    guide_event_registry
    guide_transformations
    guide_visualizations
+   guide_club_dashboard
 
 .. toctree::
    :maxdepth: 2
@@ -32,6 +33,7 @@ Quick Links
 - **Event Registry**: Normalize event names from multiple sources — :doc:`guide_event_registry`
 - **Silver Layer Transformations**: Correct performances with reproducibility and audit trail — :doc:`guide_transformations`
 - **Performance Visualizations**: Interactive Plotly charts and HTML dashboards — :doc:`guide_visualizations`
+- **Club Dashboard Building Blocks**: SI-FFA exports, club records, relays, GDPR opt-out — :doc:`guide_club_dashboard`
 - **System Architecture**: High-level system design — :doc:`architecture`
 - **API Reference**: Complete class and function reference — :ref:`modindex`
 
@@ -52,6 +54,11 @@ Key Features
   - Import from athle.fr (French athletics federation)
   - Extensible importer framework
   - Smart duplicate handling
+
+**Club Dashboards**
+  - Read and validate SI-FFA club exports, attach results to club events
+  - Club records workbook, relay record detection, manual entries
+  - GDPR opt-out and competition rules (wind, masters)
 
 **Storage & Processing**
   - Flexible storage (local filesystem or AWS S3)

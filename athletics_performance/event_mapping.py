@@ -12,13 +12,15 @@ Workflow:
 """
 
 from pathlib import Path
-from typing import Optional, Dict, Tuple
+from typing import Any, Dict, Optional, Tuple, Union
 import yaml
 import pandas as pd
-from athletics_performance.events import EventRegistry
+from .events import EventRegistry
 
 
-def load_event_overrides(yaml_path: Optional[str] = None) -> Dict[str, str]:
+def load_event_overrides(
+    yaml_path: Optional[Union[str, Path]] = None,
+) -> Dict[str, str]:
     """Load custom event name mappings from YAML file.
 
     Args:
@@ -98,7 +100,7 @@ def validate_event_mapping(
     if overrides is None:
         overrides = load_event_overrides()
 
-    report = {
+    report: Dict[str, Any] = {
         "total_rows": len(df),
         "total_unique_events": df[event_column].nunique(),
         "recognized_rows": 0,
@@ -111,9 +113,7 @@ def validate_event_mapping(
         if not event_name or pd.isna(event_name):
             continue
 
-        resolved, source = resolve_event_with_overrides(
-            event_name, registry, overrides
-        )
+        resolved, source = resolve_event_with_overrides(event_name, registry, overrides)
 
         count = len(df[df[event_column] == event_name])
 
@@ -211,9 +211,11 @@ def apply_event_mapping(
 
     # Apply mapping
     resolved = result[event_column].apply(
-        lambda x: resolve_event_with_overrides(x, registry, overrides)
-        if (x and not pd.isna(x))
-        else (None, "missing")
+        lambda x: (
+            resolve_event_with_overrides(x, registry, overrides)
+            if (x and not pd.isna(x))
+            else (None, "missing")
+        )
     )
 
     result["event_id"] = resolved.apply(lambda x: x[0])
