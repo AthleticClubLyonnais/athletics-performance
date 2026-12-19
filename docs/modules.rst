@@ -88,6 +88,10 @@ Club dashboards (SI-FFA)
    :members:
    :show-inheritance:
 
+.. automodule:: athletics_performance.baseathle
+   :members:
+   :show-inheritance:
+
 .. automodule:: athletics_performance.outdoor
    :members:
    :show-inheritance:

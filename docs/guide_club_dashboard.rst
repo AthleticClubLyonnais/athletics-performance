@@ -152,3 +152,25 @@ another is given by the caller:
    unverified_records_report(
        records, periods=[(0, "before 2003"), (2003, "2003 to 2019"), (2020, "2020 onwards")]
    )
+
+Results from athle.fr (no SI-FFA access needed)
+-----------------------------------------------
+
+The public results base of athle.fr lists the results of a club, 250 lines per
+page, most recent first.  ``fetch_base_athle`` reads it back to a date and
+``to_siffa_rows`` lays the lines out like a SI-FFA export, so ``build_club_results``
+and the rest of the pipeline apply unchanged:
+
+.. code-block:: python
+
+   import datetime
+   from athletics_performance import fetch_base_athle, months_ago, build_club_results
+
+   history = fetch_base_athle("075901", since=months_ago(3))   # last 3 months
+   rows = history.to_siffa_rows(club_id="075901")
+   results = build_club_results(rows).results
+
+The page has no licence number, competition name, event code or relay members:
+those columns stay empty.  Dates carry no year on the page: it is the *season*
+of the query (a civil year on athle.fr), so a period over New Year reads two
+seasons.  See ``notebooks/performance_baseathle.ipynb``.

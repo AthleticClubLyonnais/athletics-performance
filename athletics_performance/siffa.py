@@ -861,7 +861,19 @@ def build_club_results(
     seen: set = set()
     dedup: list[list[str]] = []
     for r in rows:
-        k = (r[1], r[0], r[12], r[37], r[19], r[18], r[16], r[15], r[13][:20])
+        k = (
+            r[1],
+            r[0],
+            r[12],
+            r[37],
+            r[31],
+            r[32],
+            r[19],
+            r[18],
+            r[16],
+            r[15],
+            r[13][:20],
+        )
         if k in seen:
             continue
         seen.add(k)

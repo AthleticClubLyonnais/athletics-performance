@@ -402,3 +402,12 @@ class TestStandardEvents:
 
         assert "100m" in STANDARD_EVENTS and "Longueur" in STANDARD_EVENTS
         assert not any("thlon" in e.lower() for e in STANDARD_EVENTS)
+
+
+def test_ties_of_different_athletes_are_not_duplicates(tmp_path):
+    """Same place and result for two athletes (e.g. a tie in the high jump)."""
+    a = siffa_line(last="DUPONT", first="Anna", licence="")
+    b = siffa_line(last="MARTIN", first="Lea", licence="")
+    h = results_from(tmp_path, [a, b])
+    assert sorted(r.last_name for r in h.results) == ["DUPONT", "MARTIN"]
+    assert h.duplicates_removed == 0

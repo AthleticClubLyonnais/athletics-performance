@@ -10,6 +10,15 @@ the data behind a club performance dashboard (see :mod:`.siffa`,
 from pathlib import Path
 from .athlete import Athlete
 from .club import Club, DEPARTMENT_TO_LIGUE
+from .baseathle import (
+    BaseAthleQuery,
+    BaseAthleResult,
+    fetch_base_athle,
+    months_ago,
+    parse_base_athle_page,
+    to_siffa_rows,
+    write_siffa_csv,
+)
 from .club_membership import ClubMembership
 from .club_records import (
     BeatenRelayRecord,
@@ -98,6 +107,13 @@ with open(
     __version__ = version_file.read().strip()
 
 __all__ = [
+    "BaseAthleQuery",
+    "BaseAthleResult",
+    "fetch_base_athle",
+    "months_ago",
+    "parse_base_athle_page",
+    "to_siffa_rows",
+    "write_siffa_csv",
     "AGE_CATEGORIES",
     "BeatenRelayRecord",
     "STANDARD_EVENTS",

@@ -7,6 +7,18 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.3.0] - 2026-12-19
+
+### Added
+- **athle.fr results base** (`baseathle` module): `BaseAthleQuery` (club, season, filters), `parse_base_athle_page`, `parse_base_athle_line`, `fetch_base_athle(club, since, until)` (newest first, stops once `since` is passed, two seasons over New Year), `months_ago`, `to_siffa_rows` and `write_siffa_csv` (SI-FFA style table, read back by `read_siffa_exports`); notebook `performance_baseathle.ipynb`; `network` pytest marker for the live check (skipped by default)
+
+### Fixed
+- `build_club_results`: two different athletes with the same place and result in the same event and heat (e.g. a tie in the high jump) are no longer removed as duplicates
+
+### Changed
+- README: PyPI badge now served by shields.io, athle.fr results base documented (feature list, quick start, `-m network` test command)
+- `python-dotenv` added to the `dev` dependency group (used by the `performance_baseathle.ipynb` notebook)
+
 ## [0.2.0] - 2026-12-19
 
 ### Changed
