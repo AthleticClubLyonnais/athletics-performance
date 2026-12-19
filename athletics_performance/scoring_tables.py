@@ -11,11 +11,15 @@ each applicable to specific athlete categories (age groups).
 
 from __future__ import annotations
 
+import warnings
 from abc import ABC, abstractmethod
+from collections.abc import Callable
 from pathlib import Path
-from typing import Optional
+from typing import Optional, Self
 
 import pandas as pd
+
+from .rules import normalize_sex
 
 _SECTIONS = [
     ("M", 9, 38),
@@ -100,8 +104,8 @@ class ScoringTable(ABC):
 
         Parameters
         ----------
-        sex : {"M", "W"}
-            Athlete sex.
+        sex : {"M", "F"}
+            Athlete sex (``"W"`` is accepted as a synonym of ``"F"``).
         event_id : str
             Event identifier (e.g., "100m", "LJ").
         performance : float
@@ -121,8 +125,8 @@ class ScoringTable(ABC):
 
         Parameters
         ----------
-        sex : {"M", "W"}
-            Athlete sex.
+        sex : {"M", "F"}
+            Athlete sex (``"W"`` is accepted as a synonym of ``"F"``).
         event_id : str
             Event identifier.
         points : int
@@ -147,7 +151,7 @@ class ScoringTable(ABC):
 
         Parameters
         ----------
-        sex : {"M", "W"}, optional
+        sex : {"M", "F"}, optional
             Filter by sex. If None, return all.
 
         Returns
@@ -158,6 +162,22 @@ class ScoringTable(ABC):
         pass
 
     @staticmethod
+    def _table_sex(sex: str | None) -> str | None:
+        """Sex key used by the tables (World Athletics convention: ``M`` / ``W``).
+
+        Accepts any spelling understood by :func:`~athletics_performance.rules.normalize_sex`;
+        returns ``None`` for mixed or unknown values.
+
+        Examples
+        --------
+        >>> ScoringTable._table_sex("F"), ScoringTable._table_sex("W"), ScoringTable._table_sex("Homme")
+        ('W', 'W', 'M')
+        >>> ScoringTable._table_sex("X") is None
+        True
+        """
+        return {"M": "M", "F": "W"}.get(normalize_sex(sex) or "")
+
+    @staticmethod
     def _is_time_event(event_id: str) -> bool:
         """Determine if an event is time-based (lower is better)."""
         for prefix in _DISTANCE_PREFIXES:
@@ -166,7 +186,110 @@ class ScoringTable(ABC):
         return True
 
 
-class WorldAthletics2025ScoringTable(ScoringTable):
+class _TabulatedScoringTable(ScoringTable):
+    """Scoring table backed by a ``sex, event, points, performance`` DataFrame.
+
+    Each row says that *performance* (seconds or metres) is the threshold for
+    *points* in *event*. A performance earns the highest points among the
+    thresholds it reaches. Sex is stored with the World Athletics convention
+    (``"M"`` / ``"W"``); callers may use ``"M"`` / ``"F"`` / ``"W"``.
+    """
+
+    def __init__(self, df: pd.DataFrame) -> None:
+        self._df = df
+
+    def _event_rows(self, sex: str, event_id: str) -> pd.DataFrame:
+        key = self._table_sex(sex)
+        return self._df[(self._df["sex"] == key) & (self._df["event"] == event_id)]
+
+    def score(self, sex: str, event_id: str, performance: float) -> int:
+        """
+        Return the points for a given performance.
+
+        Parameters
+        ----------
+        sex : {"M", "F"}
+            Athlete sex (``"W"`` is accepted as a synonym of ``"F"``).
+        event_id : str
+            Event identifier (e.g., "100m", "LJ", "50mH").
+        performance : float
+            Performance value in standard units (seconds for time, metres for distance).
+
+        Returns
+        -------
+        int
+            Points. Returns 0 if the performance does not reach the lowest
+            threshold, if the event is not in the table, or if *sex* is not
+            ``"M"`` or ``"F"``.
+        """
+        event_df = self._event_rows(sex, event_id)
+        if event_df.empty:
+            return 0
+
+        if self._is_time_event(event_id):
+            valid = event_df[event_df["performance"] >= performance]
+        else:
+            valid = event_df[event_df["performance"] <= performance]
+
+        if valid.empty:
+            return 0
+
+        return int(valid["points"].max())
+
+    def performance_for_points(self, sex: str, event_id: str, points: int) -> float:
+        """
+        Return the minimum performance required for a given points level.
+
+        Parameters
+        ----------
+        sex : {"M", "F"}
+            Athlete sex.
+        event_id : str
+            Event identifier.
+        points : int
+            Points level.
+
+        Returns
+        -------
+        float
+            Performance threshold (time in seconds or distance in metres).
+
+        Raises
+        ------
+        ValueError
+            If no data exists for the given points.
+        """
+        row = self._event_rows(sex, event_id)
+        row = row[row["points"] == points]
+
+        if row.empty:
+            raise ValueError(
+                f"No performance data for {sex} {event_id} at {points} points."
+            )
+
+        return float(row.iloc[0]["performance"])
+
+    def available_events(self, sex: str | None = None) -> list[str]:
+        """
+        List all available events.
+
+        Parameters
+        ----------
+        sex : {"M", "F"}, optional
+            Filter by sex. If None, returns all.
+
+        Returns
+        -------
+        list[str]
+            Sorted list of event identifiers.
+        """
+        df = self._df
+        if sex is not None:
+            df = df[df["sex"] == self._table_sex(sex)]
+        return sorted(df["event"].unique().tolist())
+
+
+class WorldAthletics2025ScoringTable(_TabulatedScoringTable):
     """
     Official World Athletics 2025 scoring tables.
 
@@ -206,9 +329,6 @@ class WorldAthletics2025ScoringTable(ScoringTable):
     PDF_PATH = (
         Path(__file__).parent / "data" / "World_Athletics_Scoring_Tables_2025.pdf"
     )
-
-    def __init__(self, df: pd.DataFrame) -> None:
-        self._df = df
 
     @property
     def applicable_categories(self) -> frozenset[str]:
@@ -277,53 +397,14 @@ class WorldAthletics2025ScoringTable(ScoringTable):
         df = pd.read_parquet(cls.DATA_PATH)
         return cls(df)
 
-    def score(self, sex: str, event_id: str, performance: float) -> int:
-        """
-        Return World Athletics points for a given performance.
-
-        For time events, lower is better; returns highest points the performance qualifies for.
-        For distance events, higher is better.
-
-        Parameters
-        ----------
-        sex : {"M", "W"}
-            Athlete sex.
-        event_id : str
-            Event identifier (e.g., "100m", "LJ", "200m_sh").
-        performance : float
-            Performance value in standard units (seconds for time, metres for distance).
-
-        Returns
-        -------
-        int
-            World Athletics points. Returns 0 if performance is below minimum.
-        """
-        mask = (self._df["sex"] == sex) & (self._df["event"] == event_id)
-        event_df = self._df[mask]
-
-        if event_df.empty:
-            return 0
-
-        is_time = self._is_time_event(event_id)
-
-        if is_time:
-            valid = event_df[event_df["performance"] >= performance]
-        else:
-            valid = event_df[event_df["performance"] <= performance]
-
-        if valid.empty:
-            return 0
-
-        return int(valid["points"].max())
-
     def performance_for_points(self, sex: str, event_id: str, points: int) -> float:
         """
         Return the minimum performance required for a given points level.
 
         Parameters
         ----------
-        sex : {"M", "W"}
-            Athlete sex.
+        sex : {"M", "F"}
+            Athlete sex (``"W"`` is accepted as a synonym of ``"F"``).
         event_id : str
             Event identifier.
         points : int
@@ -339,7 +420,7 @@ class WorldAthletics2025ScoringTable(ScoringTable):
         ValueError
             If no performance data exists for the given points or higher.
         """
-        event_df = self._df[(self._df["sex"] == sex) & (self._df["event"] == event_id)]
+        event_df = self._event_rows(sex, event_id)
         mask = event_df["points"] == points
         row = event_df[mask]
 
@@ -353,25 +434,6 @@ class WorldAthletics2025ScoringTable(ScoringTable):
 
         return float(row.iloc[0]["performance"])
 
-    def available_events(self, sex: str | None = None) -> list[str]:
-        """
-        List all available events.
-
-        Parameters
-        ----------
-        sex : {"M", "W"}, optional
-            Filter by sex. If None, returns all.
-
-        Returns
-        -------
-        list[str]
-            Sorted list of event identifiers.
-        """
-        df = self._df
-        if sex is not None:
-            df = df[df["sex"] == sex]
-        return sorted(df["event"].unique().tolist())
-
     @classmethod
     def _parse_page(cls, page, sex: str) -> list[tuple]:
         """
@@ -381,8 +443,8 @@ class WorldAthletics2025ScoringTable(ScoringTable):
         ----------
         page : pdfplumber.PDF.pages[i]
             A pdfplumber page object.
-        sex : {"M", "W"}
-            Athlete sex.
+        sex : {"M", "F"}
+            Athlete sex (``"W"`` is accepted as a synonym of ``"F"``).
 
         Returns
         -------
@@ -610,6 +672,7 @@ class ScoringTableResolver:
     """
 
     _tables: dict[str, ScoringTable] = {}
+    _defaults_loaded: bool = False
 
     @classmethod
     def register(cls, table: ScoringTable) -> None:
@@ -633,6 +696,7 @@ class ScoringTableResolver:
         ScoringTable or None
             The applicable scoring table, or None if not available.
         """
+        cls._ensure_defaults()
         # Strip sex suffix if present (last char is M or F)
         if category and category[-1] in ("M", "F"):
             base_category = category[:-1]
@@ -641,347 +705,127 @@ class ScoringTableResolver:
         return cls._tables.get(base_category)
 
     @classmethod
-    def _init_default(cls) -> None:
-        """Initialize default tables (lazy-loaded on first access)."""
-        if not cls._tables:
-            cls.register(WorldAthletics2025ScoringTable.load())
+    def _ensure_defaults(cls) -> None:
+        """Register the packaged tables the first time a table is requested.
+
+        Parsing the youth PDFs takes several seconds, so it is deferred until
+        :meth:`get` is first called instead of happening at import time.
+        """
+        if cls._defaults_loaded:
+            return
+        cls._defaults_loaded = True
+        _init_scoring_tables()
 
 
-class BEYouthScoringTable(ScoringTable):
+class _FrenchYouthScoringTable(_TabulatedScoringTable):
+    """Base of the FFA "points jeunes" tables (2025-2028), one subclass per category.
+
+    The data ships as a parquet file (``sex, event, points, performance`` per
+    category, in seconds and metres), built once from the FFA PDFs by
+    ``scripts/build_youth_tables.py``. Points go from 1 to 50.
     """
-    French youth scoring tables for BE category (14–15 years old).
 
-    Combines BEM (boys) and BEF (girls) scoring tables from
-    2025-2028_pointjeunes_bem.pdf and 2025-2028_pointjeunes_bef.pdf.
-
-    Parameters
-    ----------
-    df : pd.DataFrame
-        Loaded table with columns: sex, event, points, performance.
-    """
-
-    _APPLICABLE = frozenset(["BE"])
-
-    def __init__(self, df: pd.DataFrame) -> None:
-        self._df = df
+    CATEGORY: str = ""
+    DATA_PATH = (
+        Path(__file__).parent / "data" / "french_youth_scoring_tables_2025_2028.parquet"
+    )
+    PDF_DIR = Path(__file__).parent / "data"
 
     @property
     def applicable_categories(self) -> frozenset[str]:
-        """BE tables apply to 14–15 year-old athletes."""
-        return self._APPLICABLE
+        """The single age category of this table."""
+        return frozenset([self.CATEGORY])
 
     @classmethod
-    def build_from_pdfs(
-        cls,
-        bem_path: Optional[Path] = None,
-        bef_path: Optional[Path] = None,
-    ) -> BEYouthScoringTable:
-        """
-        Parse BE youth PDFs and create a scoring table.
-
-        Parameters
-        ----------
-        bem_path : Path, optional
-            Path to BEM (boys) PDF. Defaults to data/2025-2028_pointjeunes_bem.pdf.
-        bef_path : Path, optional
-            Path to BEF (girls) PDF. Defaults to data/2025-2028_pointjeunes_bef.pdf.
-
-        Returns
-        -------
-        BEYouthScoringTable
-            Ready-to-use instance.
-        """
-        data_dir = Path(__file__).parent / "data"
-        bem_path = bem_path or data_dir / "2025-2028_pointjeunes_bem.pdf"
-        bef_path = bef_path or data_dir / "2025-2028_pointjeunes_bef.pdf"
-
-        records = []
-        records.extend(cls._parse_pdf(bem_path, "M"))
-        records.extend(cls._parse_pdf(bef_path, "W"))
-
-        df = pd.DataFrame(records, columns=["sex", "event", "points", "performance"])
-        df["points"] = df["points"].astype("int16")
-        df["performance"] = df["performance"].astype("float32")
-        return cls(df)
-
-    @classmethod
-    def _parse_pdf(cls, pdf_path: Path, sex: str) -> list[tuple]:
-        """
-        Parse a BE youth PDF and extract (sex, event, points, performance) records.
-
-        Parameters
-        ----------
-        pdf_path : Path
-            Path to PDF file.
-        sex : {"M", "W"}
-            Athlete sex.
-
-        Returns
-        -------
-        list[tuple]
-            List of (sex, event_id, points, performance_float) tuples.
-        """
-        import pdfplumber
-
-        records = []
-        with pdfplumber.open(pdf_path) as pdf:
-            for page in pdf.pages:
-                tables = page.extract_tables()
-                if not tables:
-                    continue
-                table = tables[0]
-
-                # Skip empty tables
-                if len(table) < 2:
-                    continue
-
-                # First row is header with event names
-                header = table[0]
-                events = [cls._normalize_event_name(h) for h in header[1:-1]]
-
-                # Remaining rows are points with corresponding performances
-                for row_idx in range(1, len(table)):
-                    try:
-                        points = int(table[row_idx][0])
-                    except (ValueError, TypeError, IndexError):
-                        continue
-
-                    # Parse performances for each event
-                    for col_idx, event in enumerate(events, start=1):
-                        if col_idx >= len(table[row_idx]):
-                            continue
-
-                        perf_str = table[row_idx][col_idx]
-                        if perf_str is None or perf_str in ("", "-", "–"):
-                            continue
-
-                        try:
-                            perf_float = cls._parse_performance(perf_str)
-                            records.append((sex, event, points, perf_float))
-                        except (ValueError, TypeError):
-                            continue
-
-        return records
-
-    @staticmethod
-    def _normalize_event_name(event_str: str) -> str:
-        """Normalize event name from PDF header."""
-        if not event_str:
-            return ""
-        # Clean up newlines and extra spaces, remove parenthetical notes
-        event = event_str.replace("\n", " ").strip()
-        # Remove weights/distances in parens: "Poids (3 Kg)" → "Poids"
-        event = event.split("(")[0].strip()
-        # Replace common spacing issues
-        event = " ".join(event.split())
-        return event
-
-    @staticmethod
-    def _parse_performance(perf_str: str) -> float:
-        """Convert performance string to float."""
-        s = str(perf_str).strip().replace(",", ".")
-        if ":" in s:
-            parts = s.split(":")
-            seconds = float(parts[-1])
-            minutes = int(parts[-2])
-            hours = int(parts[0]) if len(parts) == 3 else 0
-            return hours * 3600 + minutes * 60 + seconds
-        return float(s)
-
-    def score(self, sex: str, event_id: str, performance: float) -> int:
-        """
-        Return BE youth points for a given performance.
-
-        Parameters
-        ----------
-        sex : {"M", "W"}
-            Athlete sex.
-        event_id : str
-            Event identifier.
-        performance : float
-            Performance value.
-
-        Returns
-        -------
-        int
-            Points awarded. Returns 0 if performance does not qualify.
-        """
-        mask = (self._df["sex"] == sex) & (self._df["event"] == event_id)
-        event_df = self._df[mask]
-
-        if event_df.empty:
-            return 0
-
-        is_time = self._is_time_event(event_id)
-
-        if is_time:
-            valid = event_df[event_df["performance"] >= performance]
-        else:
-            valid = event_df[event_df["performance"] <= performance]
-
-        if valid.empty:
-            return 0
-
-        return int(valid["points"].max())
-
-    def performance_for_points(self, sex: str, event_id: str, points: int) -> float:
-        """
-        Return the minimum performance required for a given points level.
-
-        Parameters
-        ----------
-        sex : {"M", "W"}
-            Athlete sex.
-        event_id : str
-            Event identifier.
-        points : int
-            Points level.
-
-        Returns
-        -------
-        float
-            Minimum performance.
+    def load(cls) -> Self:
+        """Load the table of this category from the packaged parquet file.
 
         Raises
         ------
-        ValueError
-            If no data exists for the given points.
+        FileNotFoundError
+            If the parquet file is missing (see ``scripts/build_youth_tables.py``).
         """
-        event_df = self._df[(self._df["sex"] == sex) & (self._df["event"] == event_id)]
-        row = event_df[event_df["points"] == points]
-
-        if row.empty:
-            raise ValueError(
-                f"No performance data for {sex} {event_id} at {points} points."
+        if not cls.DATA_PATH.exists():
+            raise FileNotFoundError(
+                f"Parquet file not found at {cls.DATA_PATH}. "
+                "Run scripts/build_youth_tables.py to generate it from the FFA PDFs."
             )
-
-        return float(row.iloc[0]["performance"])
-
-    def available_events(self, sex: str | None = None) -> list[str]:
-        """List all available events."""
-        df = self._df
-        if sex is not None:
-            df = df[df["sex"] == sex]
-        return sorted(df["event"].unique().tolist())
-
-
-class MIYouthScoringTable(ScoringTable):
-    """
-    French youth scoring tables for MI category (10–11 years old).
-
-    Combines MIM (boys) and MIF (girls) scoring tables from
-    2025-2028_pointjeunes_mim.pdf and 2025-2028_pointjeunes_mif.pdf.
-
-    Parameters
-    ----------
-    df : pd.DataFrame
-        Loaded table with columns: sex, event, points, performance.
-    """
-
-    _APPLICABLE = frozenset(["MI"])
-
-    def __init__(self, df: pd.DataFrame) -> None:
-        self._df = df
-
-    @property
-    def applicable_categories(self) -> frozenset[str]:
-        """MI tables apply to 10–11 year-old athletes."""
-        return self._APPLICABLE
+        df = pd.read_parquet(cls.DATA_PATH)
+        df = df[df["category"] == cls.CATEGORY].drop(columns="category")
+        return cls(df.reset_index(drop=True))
 
     @classmethod
-    def build_from_pdfs(
-        cls,
-        mim_path: Optional[Path] = None,
-        mif_path: Optional[Path] = None,
-    ) -> MIYouthScoringTable:
-        """
-        Parse MI youth PDFs and create a scoring table.
+    def build_from_pdfs(cls, pdf_dir: Optional[Path] = None) -> Self:
+        """Parse the FFA PDFs directly (maintenance; ``load`` is the normal path).
 
         Parameters
         ----------
-        mim_path : Path, optional
-            Path to MIM (boys) PDF. Defaults to data/2025-2028_pointjeunes_mim.pdf.
-        mif_path : Path, optional
-            Path to MIF (girls) PDF. Defaults to data/2025-2028_pointjeunes_mif.pdf.
-
-        Returns
-        -------
-        MIYouthScoringTable
-            Ready-to-use instance.
+        pdf_dir : Path, optional
+            Folder holding ``2025-2028_pointjeunes_{bem,bef,mim,mif}.pdf``.
+            Defaults to the package data folder.
         """
-        data_dir = Path(__file__).parent / "data"
-        mim_path = mim_path or data_dir / "2025-2028_pointjeunes_mim.pdf"
-        mif_path = mif_path or data_dir / "2025-2028_pointjeunes_mif.pdf"
+        from ._youth_pdf import build_youth_table
 
-        records = []
-        records.extend(BEYouthScoringTable._parse_pdf(mim_path, "M"))
-        records.extend(BEYouthScoringTable._parse_pdf(mif_path, "W"))
+        df = build_youth_table(pdf_dir or cls.PDF_DIR)
+        df = df[df["category"] == cls.CATEGORY].drop(columns="category")
+        return cls(df.reset_index(drop=True))
 
-        df = pd.DataFrame(records, columns=["sex", "event", "points", "performance"])
-        df["points"] = df["points"].astype("int16")
-        df["performance"] = df["performance"].astype("float32")
-        return cls(df)
 
-    def score(self, sex: str, event_id: str, performance: float) -> int:
-        """Return MI youth points for a given performance."""
-        mask = (self._df["sex"] == sex) & (self._df["event"] == event_id)
-        event_df = self._df[mask]
+class BEYouthScoringTable(_FrenchYouthScoringTable):
+    """
+    French youth scoring table for the BE category (benjamins, 12-13 years old).
 
-        if event_df.empty:
-            return 0
+    Points (1 to 50) per performance level, for boys and girls, from the FFA
+    "points jeunes" 2025-2028 tables. Event ids follow the World Athletics
+    convention (``"50m"``, ``"50mH"``, ``"HJ"``, ``"2000mW"``, ``"4x60m"``...).
 
-        is_time = self._is_time_event(event_id)
+    Examples
+    --------
+    >>> table = BEYouthScoringTable.load()
+    >>> table.score("M", "50m", 6.32)
+    50
+    >>> table.score("F", "LJ", 5.0) > 0
+    True
+    """
 
-        if is_time:
-            valid = event_df[event_df["performance"] >= performance]
-        else:
-            valid = event_df[event_df["performance"] <= performance]
+    CATEGORY = "BE"
 
-        if valid.empty:
-            return 0
 
-        return int(valid["points"].max())
+class MIYouthScoringTable(_FrenchYouthScoringTable):
+    """
+    French youth scoring table for the MI category (minimes, 14-15 years old).
 
-    def performance_for_points(self, sex: str, event_id: str, points: int) -> float:
-        """Return the minimum performance required for a given points level."""
-        event_df = self._df[(self._df["sex"] == sex) & (self._df["event"] == event_id)]
-        row = event_df[event_df["points"] == points]
+    Same layout as :class:`BEYouthScoringTable`.
 
-        if row.empty:
-            raise ValueError(
-                f"No performance data for {sex} {event_id} at {points} points."
+    Examples
+    --------
+    >>> MIYouthScoringTable.load().score("M", "50m", 5.93)
+    50
+    """
+
+    CATEGORY = "MI"
+
+
+def _init_scoring_tables() -> None:
+    """Register the packaged scoring tables (World Athletics, BE and MI youth).
+
+    A table whose data cannot be loaded is skipped with a warning rather than
+    breaking the others.
+    """
+    builders: list[tuple[str, Callable[[], ScoringTable]]] = [
+        ("World Athletics 2025", WorldAthletics2025ScoringTable.load),
+        ("BE youth", BEYouthScoringTable.load),
+        ("MI youth", MIYouthScoringTable.load),
+    ]
+    for label, build in builders:
+        try:
+            ScoringTableResolver.register(build())
+        except Exception as exc:  # noqa: BLE001 - one bad table must not hide the others
+            warnings.warn(
+                f"Scoring table '{label}' unavailable: {exc}",
+                RuntimeWarning,
+                stacklevel=2,
             )
-
-        return float(row.iloc[0]["performance"])
-
-    def available_events(self, sex: str | None = None) -> list[str]:
-        """List all available events."""
-        df = self._df
-        if sex is not None:
-            df = df[df["sex"] == sex]
-        return sorted(df["event"].unique().tolist())
-
-
-# Lazy initialization on first import
-def _init_scoring_tables():
-    """Initialize all scoring tables."""
-    try:
-        ScoringTableResolver.register(WorldAthletics2025ScoringTable.load())
-    except FileNotFoundError:
-        pass  # Parquet not yet generated
-
-    try:
-        ScoringTableResolver.register(BEYouthScoringTable.build_from_pdfs())
-    except Exception:
-        pass  # PDFs not available or parsing failed
-
-    try:
-        ScoringTableResolver.register(MIYouthScoringTable.build_from_pdfs())
-    except Exception:
-        pass  # PDFs not available or parsing failed
-
-
-_init_scoring_tables()
 
 
 # Backward compatibility: ScoringTables alias for WorldAthletics2025ScoringTable

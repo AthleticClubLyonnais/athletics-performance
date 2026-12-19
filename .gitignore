@@ -161,6 +161,7 @@ cython_debug/
 
 # Generated parquet files (built locally from PDF)
 athletics_performance/data/*.parquet
+!athletics_performance/data/french_youth_scoring_tables_2025_2028.parquet
 
 # Claude local workspace state
 .claude/worktrees/

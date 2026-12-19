@@ -22,8 +22,20 @@ jobs:
       - name: Install uv
         uses: astral-sh/setup-uv@v3
 
+      - name: Set version from the git tag
+        run: echo "${GITHUB_REF_NAME#v}" > athletics_performance/VERSION
+
+      - name: Install dependencies
+        run: uv sync --all-groups
+
+      - name: Run tests
+        run: uv run pytest
+
       - name: Build distribution
         run: uv build
+
+      - name: Check package metadata
+        run: uv run twine check dist/*
 
       - name: Publish to PyPI
         uses: pypa/gh-action-pypi-publish@release/v1

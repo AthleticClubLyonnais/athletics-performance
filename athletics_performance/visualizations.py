@@ -19,7 +19,7 @@ Features:
 from __future__ import annotations
 
 from datetime import datetime
-from typing import Optional, Dict, List, Tuple
+from typing import Optional, Dict, List, Union
 from pathlib import Path
 
 import pandas as pd
@@ -261,8 +261,8 @@ class PerformanceVisualizer:
             df_pivot = df_pivot[df_pivot["event_id"].isin(event_ids)]
 
         # Get best performance for each athlete-event combination
-        matrix = df_pivot.groupby(["athlete_id", "event_id"])["result_value"].min()
-        matrix = matrix.unstack(fill_value=None)
+        best = df_pivot.groupby(["athlete_id", "event_id"])["result_value"].min()
+        matrix = best.unstack(fill_value=None)
 
         fig = go.Figure(
             data=go.Heatmap(
@@ -312,9 +312,7 @@ class PerformanceVisualizer:
                 orientation="h",
                 marker=dict(color=df_ranking["result_value"], colorscale="Blues"),
                 hovertemplate=(
-                    "<b>%{y}</b><br>"
-                    "Best Performance: %{x:.2f}<br>"
-                    "<extra></extra>"
+                    "<b>%{y}</b><br>Best Performance: %{x:.2f}<br><extra></extra>"
                 ),
             )
         )
@@ -447,10 +445,7 @@ class PerformanceVisualizer:
 
         # Top athletes
         top_athletes = (
-            df_event.groupby("athlete_id")["result_value"]
-            .min()
-            .sort_values()
-            .head(5)
+            df_event.groupby("athlete_id")["result_value"].min().sort_values().head(5)
         )
         fig.add_trace(
             go.Bar(
@@ -465,15 +460,6 @@ class PerformanceVisualizer:
         )
 
         # Statistics indicators
-        stats_text = (
-            f"<b>Statistics for {event_id}</b><br>"
-            f"Best: {stats['Best']:.2f}<br>"
-            f"Mean: {stats['Mean']:.2f}<br>"
-            f"Median: {stats['Median']:.2f}<br>"
-            f"Std Dev: {stats['Std Dev']:.2f}<br>"
-            f"Count: {int(stats['Count'])}"
-        )
-
         fig.add_trace(
             go.Indicator(
                 mode="number+gauge",
@@ -558,7 +544,7 @@ class PerformanceVisualizer:
 
 def export_to_html(
     figures: Dict[str, go.Figure],
-    output_path: str,
+    output_path: Union[str, Path],
     title: str = "Performance Analysis Dashboard",
     include_filters: bool = True,
 ) -> None:
@@ -570,7 +556,6 @@ def export_to_html(
         title: Dashboard title
         include_filters: Whether to include interactive filter placeholders
     """
-    from plotly.subplots import make_subplots
 
     output_path = Path(output_path)
     output_path.parent.mkdir(parents=True, exist_ok=True)
@@ -674,7 +659,7 @@ def export_to_html(
     # Close HTML
     html_content += f"""
         <div class="timestamp">
-            Generated: {datetime.now().strftime('%Y-%m-%d %H:%M:%S')}
+            Generated: {datetime.now().strftime("%Y-%m-%d %H:%M:%S")}
         </div>
     </div>
 </body>
@@ -689,7 +674,7 @@ def export_to_html(
 
 
 def export_individual_html(
-    figure: go.Figure, output_path: str, include_toolbar: bool = True
+    figure: go.Figure, output_path: Union[str, Path], include_toolbar: bool = True
 ) -> None:
     """Export a single figure to an interactive HTML file.
 

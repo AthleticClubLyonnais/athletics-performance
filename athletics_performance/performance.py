@@ -33,7 +33,7 @@ Examples
 --------
 >>> from datetime import date
 >>> from athletics_performance import Athlete, Event, Performance
->>> athlete = Athlete(athlete_id="2275784", last_name="Perrin", first_name="Guillaume", yob=1982)
+>>> athlete = Athlete(licence="2418367", last_name="Vicaut", first_name="Jimmy", yob=1992, sex="M")
 >>> event = Event(event_id="100m", name="100 mètres", measurement="time", unit="s")
 >>> Performance(
 ...     perf_id="P1",
@@ -45,7 +45,7 @@ Examples
 ...     event=event,
 ...     category_snapshot="M1M",
 ... )
-Performance(perf_id='P1', athlete_id='2275784', event_id='100m', date=datetime.date(2026, 3, 15), result_value=12.34, unit='s')
+Performance(perf_id='P1', athlete_id='2418367', event_id='100m', date=datetime.date(2026, 3, 15), result_value=12.34, unit='s')
 """
 
 from __future__ import annotations
@@ -242,10 +242,23 @@ class Performance:
         >>> p3.yos
         2025
         """
+        return self.season_of(self.date)
+
+    @staticmethod
+    def season_of(on: date) -> int:
+        """
+        Return the season year N of a calendar date (1 September N-1 to 31 August N).
+
+        Examples
+        --------
+        >>> from datetime import date
+        >>> Performance.season_of(date(2026, 12, 6))
+        2027
+        >>> Performance.season_of(date(2027, 3, 1))
+        2027
+        """
         # Dates in Sept–Dec belong to season year+1; Jan–Aug to the current year
-        if self.date.month >= 9:
-            return self.date.year + 1
-        return self.date.year
+        return on.year + 1 if on.month >= 9 else on.year
 
     def convert(self) -> float:
         """

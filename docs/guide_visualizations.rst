@@ -73,7 +73,7 @@ Line chart showing an athlete's personal bests over time for a specific event.
     fig = viz.athlete_progression(
         athlete_id="A001",
         event_id="100m",
-        title="Guillaume Perrin - 100m Progression"
+        title="Jimmy Vicaut - 100m Progression"
     )
 
 **What You See**:

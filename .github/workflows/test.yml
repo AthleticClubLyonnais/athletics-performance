@@ -31,13 +31,19 @@ jobs:
         run: uv sync --all-groups
 
       - name: Lint with ruff
-        run: uv run ruff check athletics_performance tests
+        run: uv run ruff check athletics_performance tests examples
 
       - name: Format check with ruff
-        run: uv run ruff format --check athletics_performance tests
+        run: uv run ruff format --check athletics_performance tests examples
+
+      - name: Type check with mypy
+        run: uv run mypy
 
       - name: Run tests with pytest
-        run: uv run pytest --cov=athletics_performance --cov-report=term
+        run: uv run pytest --cov=athletics_performance --cov-report=term --cov-fail-under=85
 
       - name: Build package
         run: uv build
+
+      - name: Check package metadata
+        run: uv run twine check dist/*

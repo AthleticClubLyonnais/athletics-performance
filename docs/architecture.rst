@@ -33,14 +33,14 @@ High-Level Architecture
     ┌────────────┴────────────────────────────────────────────────┐
     │                                                               │
     ▼                      ▼                      ▼                 │
-┌──────────┐  ┌──────────┐  ┌──────────┐        │
-│  Bronze  │  │  Silver  │  │   Gold   │  Medallion Architecture  │
-│  (Raw)   │  │(Processed)│  │(Analytics)        │
-│          │  │          │  │          │        │
-│ Immutable│  │Computed  │  │Aggregated│        │
-│ Source   │  │Features  │  │ Prepared │        │
-│  Truth   │  │          │  │          │        │
-└────┬─────┘  └────┬─────┘  └────┬─────┘        │
+    ┌──────────┐  ┌──────────┐  ┌──────────┐        │
+    │  Bronze  │  │  Silver  │  │   Gold   │  Medallion Architecture  │
+    │  (Raw)   │  │(Processed)│  │(Analytics)        │
+    │          │  │          │  │          │        │
+    │ Immutable│  │Computed  │  │Aggregated│        │
+    │ Source   │  │Features  │  │ Prepared │        │
+    │  Truth   │  │          │  │          │        │
+    └────┬─────┘  └────┬─────┘  └────┬─────┘        │
      │             │             │              │
      │ (Transform) │ (Aggregate) │              │
      └─────────────┴─────────────┘              │
@@ -171,25 +171,21 @@ Scoring System
 
 **WorldAthletics2025ScoringTable** (Concrete)
   - Official World Athletics scoring tables
-  - Parses 846-page PDF (70k+ rows)
+  - Loaded from a parquet file built from the 846-page PDF (200k+ rows)
   - Supports time conversion (seconds ↔ milliseconds)
   - Covers 100+ events and age categories
 
-**BEYouthScoringTable** (Concrete)
-  - French BE (12-13 years) category
-  - Male and female tables unified
-  - 16 track & field events
-
-**MIYouthScoringTable** (Concrete)
-  - French MI (14-15 years) category
-  - Male and female tables unified
-  - 21 track & field events
+**BEYouthScoringTable** / **MIYouthScoringTable** (Concrete)
+  - French BE (12-13 years) and MI (14-15 years) categories, FFA "points jeunes" 2025-2028
+  - Male and female tables, 1 to 50 points, 14 events (BE) and 19-20 events (MI)
+  - Shipped as parquet (seconds / metres, World Athletics event ids); the PDF parser
+    (``athletics_performance._youth_pdf``) is only used by ``scripts/build_youth_tables.py``
 
 **ScoringTableResolver** (Factory)
   - Registry pattern for scoring tables
   - ``get(category)`` - Return appropriate table
   - Auto-strips sex suffix for lookup
-  - Exception handling for missing PDFs
+  - Tables are loaded on first use; one that cannot be loaded is skipped with a warning
 
 Analysis & Querying
 ^^^^^^^^^^^^^^^^^^^
@@ -313,8 +309,8 @@ Performance Considerations
   - S3: Network latency (~100ms), unlimited scale, concurrent access
 
 **Scoring Lookup**
-  - WorldAthletics table: 70k+ rows, ~10ms lookup
-  - French youth tables: 100-500 rows, <1ms lookup
+  - WorldAthletics table: 200k+ rows, ~10ms lookup
+  - French youth tables: ~3,300 rows, <1ms lookup
   - Batch scoring preferred over row-by-row
 
 **Parquet Files**

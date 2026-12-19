@@ -49,7 +49,7 @@ def setup(app):
 
 project = "athletics_performance"
 copyright = "ACL 2026"
-author = "Guillaume PERRIN - Athletic Club du Lyonnais"
+author = "Guillaume PERRIN (Athletic Club du Lyonnais)"
 
 # The full version, including alpha/beta/rc tags
 release = __version__
@@ -70,6 +70,7 @@ extensions = [
 # this is needed for some reason...
 # see https://github.com/numpy/numpydoc/issues/69
 numpydoc_class_members_toctree = False
+numpydoc_show_inherited_class_members = False
 
 # Add any paths that contain templates here, relative to this directory.
 templates_path = ["_templates"]

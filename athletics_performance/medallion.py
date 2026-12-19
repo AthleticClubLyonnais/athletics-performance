@@ -51,7 +51,7 @@ class PerformanceMedallion:
 
         Examples
         --------
-        >>> medallion.save_bronze(raw_df, 'ac_lyon_2026')
+        >>> medallion.save_bronze(raw_df, 'ac_lyon_2026')  # doctest: +SKIP
         'bronze/ac_lyon_2026.parquet'
         """
         path = f"bronze/{name}.parquet"
@@ -105,8 +105,8 @@ class PerformanceMedallion:
         Examples
         --------
         >>> # Add computed scores and save to silver
-        >>> df['wa_points'] = df.apply(lambda r: compute_score(r), axis=1)
-        >>> medallion.save_silver(df, 'ac_lyon_2026_scored')
+        >>> df['wa_points'] = df.apply(lambda r: compute_score(r), axis=1)  # doctest: +SKIP
+        >>> medallion.save_silver(df, 'ac_lyon_2026_scored')  # doctest: +SKIP
         'silver/ac_lyon_2026_scored.parquet'
         """
         path = f"silver/{name}.parquet"
@@ -160,16 +160,15 @@ class PerformanceMedallion:
         Examples
         --------
         >>> # Save club records
-        >>> records = compute_club_records(medallion.load_silver('data'))
-        >>> medallion.save_gold(records, 'club_records_2026')
+        >>> records = compute_club_records(medallion.load_silver('data'))  # doctest: +SKIP
+        >>> medallion.save_gold(records, 'club_records_2026')  # doctest: +SKIP
         'gold/club_records_2026.parquet'
         """
         path = f"gold/{name}.parquet"
 
         if self.store.exists(path) and not overwrite:
             raise FileExistsError(
-                f"Gold dataset '{name}' already exists. "
-                "Use overwrite=True to replace."
+                f"Gold dataset '{name}' already exists. Use overwrite=True to replace."
             )
 
         self.store.write_parquet(df, path)
@@ -234,7 +233,7 @@ class PerformanceMedallion:
 
         Examples
         --------
-        >>> medallion.process_pipeline(
+        >>> medallion.process_pipeline(  # doctest: +SKIP
         ...     'ac_lyon_2026',
         ...     'ac_lyon_2026_processed',
         ...     [
@@ -287,9 +286,9 @@ class PerformanceMedallion:
 
         Examples
         --------
-        >>> def club_records(df):
+        >>> def club_records(df):  # doctest: +SKIP
         ...     return df.loc[df.groupby('event_name')['result_value'].idxmin()]
-        >>> medallion.analytics_pipeline(
+        >>> medallion.analytics_pipeline(  # doctest: +SKIP
         ...     'ac_lyon_2026_processed',
         ...     'club_records_2026',
         ...     club_records

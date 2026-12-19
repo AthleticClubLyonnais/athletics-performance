@@ -2,7 +2,6 @@
 
 import pytest
 import pandas as pd
-from pathlib import Path
 from athletics_performance.event_mapping import (
     load_event_overrides,
     resolve_event_with_overrides,
@@ -82,23 +81,27 @@ class TestValidateEventMapping:
     @pytest.fixture
     def sample_df(self):
         """Create sample dataframe with various event names."""
-        return pd.DataFrame({
-            "perf_id": ["p1", "p2", "p3", "p4", "p5", "p6"],
-            "event_name": [
-                "100m",           # Registry
-                "100m",           # Registry (duplicate)
-                "longueur",       # Registry (French)
-                "hauteur",        # Registry (French)
-                "Unknown Event",  # Unrecognized
-                "Typo Event",     # Unrecognized
-            ],
-        })
+        return pd.DataFrame(
+            {
+                "perf_id": ["p1", "p2", "p3", "p4", "p5", "p6"],
+                "event_name": [
+                    "100m",  # Registry
+                    "100m",  # Registry (duplicate)
+                    "longueur",  # Registry (French)
+                    "hauteur",  # Registry (French)
+                    "Unknown Event",  # Unrecognized
+                    "Typo Event",  # Unrecognized
+                ],
+            }
+        )
 
     def test_validate_all_recognized(self):
         """Validate returns correct stats when all events recognized."""
-        df = pd.DataFrame({
-            "event_name": ["100m", "100m", "longueur", "hauteur"],
-        })
+        df = pd.DataFrame(
+            {
+                "event_name": ["100m", "100m", "longueur", "hauteur"],
+            }
+        )
 
         report = validate_event_mapping(df)
 
@@ -134,9 +137,11 @@ class TestValidateEventMapping:
 
     def test_validate_reports_by_source(self):
         """Validate distinguishes registry vs override sources."""
-        df = pd.DataFrame({
-            "event_name": ["100m", "Custom Event"],
-        })
+        df = pd.DataFrame(
+            {
+                "event_name": ["100m", "Custom Event"],
+            }
+        )
         overrides = {"Custom Event": "discus"}
 
         report = validate_event_mapping(df, overrides=overrides)
@@ -152,10 +157,12 @@ class TestApplyEventMapping:
 
     @pytest.fixture
     def sample_df(self):
-        return pd.DataFrame({
-            "perf_id": ["p1", "p2", "p3"],
-            "event_name": ["100m", "longueur", "hauteur"],
-        })
+        return pd.DataFrame(
+            {
+                "perf_id": ["p1", "p2", "p3"],
+                "event_name": ["100m", "longueur", "hauteur"],
+            }
+        )
 
     def test_apply_adds_columns(self, sample_df):
         """Apply adds event_id and event_source columns."""
@@ -186,18 +193,22 @@ class TestApplyEventMapping:
 
     def test_apply_fail_on_unknown_true(self):
         """Apply raises error on unknown events when fail_on_unknown=True."""
-        df = pd.DataFrame({
-            "event_name": ["100m", "Unknown Event"],
-        })
+        df = pd.DataFrame(
+            {
+                "event_name": ["100m", "Unknown Event"],
+            }
+        )
 
         with pytest.raises(ValueError, match="unrecognized events"):
             apply_event_mapping(df, fail_on_unknown=True)
 
     def test_apply_fail_on_unknown_false(self):
         """Apply doesn't raise when fail_on_unknown=False."""
-        df = pd.DataFrame({
-            "event_name": ["100m", "Unknown Event"],
-        })
+        df = pd.DataFrame(
+            {
+                "event_name": ["100m", "Unknown Event"],
+            }
+        )
 
         result = apply_event_mapping(df, fail_on_unknown=False)
         assert len(result) == 2
@@ -206,9 +217,11 @@ class TestApplyEventMapping:
 
     def test_apply_handles_missing_values(self):
         """Apply handles missing/null event names."""
-        df = pd.DataFrame({
-            "event_name": ["100m", None, "hauteur", pd.NA],
-        })
+        df = pd.DataFrame(
+            {
+                "event_name": ["100m", None, "hauteur", pd.NA],
+            }
+        )
 
         result = apply_event_mapping(df, fail_on_unknown=False)
         assert result.iloc[1]["event_source"] == "missing"
@@ -221,17 +234,19 @@ class TestIntegration:
     def test_workflow_detect_unrecognized(self, tmp_path):
         """Complete workflow: detect unrecognized events."""
         # Simulate raw data with unrecognized events
-        df = pd.DataFrame({
-            "perf_id": ["p1", "p2", "p3", "p4", "p5"],
-            "athlete": ["A", "B", "C", "D", "E"],
-            "event_name": [
-                "100m",
-                "100m",
-                "Custom Event 1",  # Unrecognized
-                "Custom Event 2",  # Unrecognized
-                "hauteur",         # Recognized
-            ],
-        })
+        df = pd.DataFrame(
+            {
+                "perf_id": ["p1", "p2", "p3", "p4", "p5"],
+                "athlete": ["A", "B", "C", "D", "E"],
+                "event_name": [
+                    "100m",
+                    "100m",
+                    "Custom Event 1",  # Unrecognized
+                    "Custom Event 2",  # Unrecognized
+                    "hauteur",  # Recognized
+                ],
+            }
+        )
 
         # Validate - should detect unrecognized
         report = validate_event_mapping(df)
@@ -249,15 +264,17 @@ class TestIntegration:
 """)
 
         # Raw data with errors
-        df = pd.DataFrame({
-            "perf_id": ["p1", "p2", "p3", "p4"],
-            "event_name": [
-                "100m",
-                "Saut Hauteur",
-                "Disq",
-                "hauteur",
-            ],
-        })
+        df = pd.DataFrame(
+            {
+                "perf_id": ["p1", "p2", "p3", "p4"],
+                "event_name": [
+                    "100m",
+                    "Saut Hauteur",
+                    "Disq",
+                    "hauteur",
+                ],
+            }
+        )
 
         # Apply mapping with overrides
         result = apply_event_mapping(
@@ -270,3 +287,58 @@ class TestIntegration:
         assert result["event_id"].isna().sum() == 0
         assert result.iloc[1]["event_id"] == "high_jump"
         assert result.iloc[2]["event_id"] == "discus"
+
+
+class TestMappingReport:
+    """Report generation and bulk application."""
+
+    @pytest.fixture
+    def frame(self):
+        return pd.DataFrame(
+            {
+                "event_name": ["100m", "100m", "Longueur", "Mystery event", None],
+                "value": [1, 2, 3, 4, 5],
+            }
+        )
+
+    def test_report_counts_rows(self, frame):
+        report = validate_event_mapping(frame, "event_name", overrides={})
+        assert report["total_rows"] == 5
+        assert report["recognized_rows"] + report["unrecognized_rows"] == 4
+        assert report["unrecognized_events"]["Mystery event"] == 1
+        assert 0 < report["recognition_rate"] < 100
+
+    def test_print_report(self, frame, capsys):
+        from athletics_performance.event_mapping import print_mapping_report
+
+        report = validate_event_mapping(frame, "event_name", overrides={})
+        print_mapping_report(report)
+        out = capsys.readouterr().out
+        assert "EVENT MAPPING VALIDATION REPORT" in out
+        assert "Mystery event" in out
+
+        clean = validate_event_mapping(frame.head(3), "event_name", overrides={})
+        print_mapping_report(clean)
+        assert "All events recognized" in capsys.readouterr().out
+
+    def test_apply_raises_on_unknown_by_default(self, frame):
+        with pytest.raises(ValueError, match="Mystery event"):
+            apply_event_mapping(frame.dropna(), "event_name", overrides={})
+
+    def test_apply_can_keep_unknown(self, frame):
+        out = apply_event_mapping(
+            frame, "event_name", overrides={}, fail_on_unknown=False
+        )
+        assert {"event_id", "event_source"} <= set(out.columns)
+        assert out["event_id"].isna().sum() >= 1
+        assert "missing" in set(out["event_source"])
+
+    def test_override_resolves_unknown_name(self, frame):
+        out = apply_event_mapping(
+            frame.dropna(),
+            "event_name",
+            overrides={"Mystery event": "100m"},
+        )
+        assert (
+            out.loc[out["event_name"] == "Mystery event", "event_id"].iloc[0] == "100m"
+        )

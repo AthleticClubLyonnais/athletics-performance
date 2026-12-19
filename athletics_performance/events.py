@@ -9,7 +9,7 @@ Used in the silver layer to normalize event names during data processing.
 
 import yaml
 from pathlib import Path
-from typing import Optional, Dict, Any
+from typing import Optional, Dict, Union
 from dataclasses import dataclass
 
 
@@ -41,7 +41,7 @@ class EventRegistry:
         'distance'
     """
 
-    def __init__(self, yaml_path: Optional[str] = None):
+    def __init__(self, yaml_path: Optional[Union[str, Path]] = None):
         """Initialize registry with event definitions.
 
         Args:
@@ -103,14 +103,15 @@ class EventRegistry:
             Canonical event ID if found, None otherwise.
 
         Example:
+            >>> registry = EventRegistry()
             >>> registry.resolve("100m")
             '100m'
             >>> registry.resolve("100 mètres")
             '100m'
             >>> registry.resolve("LONGUEUR")  # Case-insensitive
             'long_jump'
-            >>> registry.resolve("unknown")
-            None
+            >>> registry.resolve("unknown") is None
+            True
         """
         if not event_name:
             return None

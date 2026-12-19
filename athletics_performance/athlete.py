@@ -37,8 +37,8 @@ class Athlete:
 
     Examples
     --------
-    >>> Athlete(licence="2275784", last_name="Perrin", first_name="Guillaume", yob=1982, sex="M")
-    Athlete(licence='2275784', last_name='Perrin', first_name='Guillaume', yob=1982, sex='M')
+    >>> Athlete(licence="2418367", last_name="Vicaut", first_name="Jimmy", yob=1992, sex="M")
+    Athlete(licence='2418367', last_name='Vicaut', first_name='Jimmy', yob=1992, sex='M')
     >>> Athlete(licence=9999999, last_name="Dupont", first_name=None, yob=2006, sex="F")
     Athlete(licence='9999999', last_name='Dupont', first_name=None, yob=2006, sex='F')
     """
@@ -64,8 +64,8 @@ class Athlete:
 
         Examples
         --------
-        >>> Athlete(licence="1", last_name="Perrin", first_name="Guillaume", yob=1982, sex="M").full_name
-        'Guillaume Perrin'
+        >>> Athlete(licence="1", last_name="Vicaut", first_name="Jimmy", yob=1992, sex="M").full_name
+        'Jimmy Vicaut'
         >>> Athlete(licence="2", last_name="Dupont", first_name=None, yob=2006, sex="F").full_name
         'Dupont'
         """
@@ -78,9 +78,8 @@ class Athlete:
         Return the full FFA category label for this athlete in season *yos*.
 
         The label concatenates the age-group code (from :meth:`category_code`)
-        with the sex suffix: ``"F"`` for female, ``"M"`` for male —
-        except for youth categories (BB, EA, PO, BE, MI) which are
-        gender-neutral and returned without a suffix.
+        with the sex suffix: ``"F"`` for female, ``"M"`` for male
+        (e.g. ``"SEF"``, ``"M1M"``, ``"MIF"``).
 
         Parameters
         ----------
@@ -90,7 +89,7 @@ class Athlete:
         Returns
         -------
         str
-            Full category label (e.g. ``"SEF"``, ``"M1M"``, ``"CAF"``, ``"MI"``).
+            Full category label (e.g. ``"SEF"``, ``"M1M"``, ``"CAF"``, ``"MIM"``).
 
         Examples
         --------
@@ -98,7 +97,7 @@ class Athlete:
         'M1M'
         >>> Athlete(licence="2", last_name="X", first_name=None, yob=1995, sex="F").category(2026)
         'SEF'
-        >>> Athlete(licence="3", last_name="X", first_name=None, yob=2006, sex="M").category(2026)
+        >>> Athlete(licence="3", last_name="X", first_name=None, yob=2008, sex="M").category(2026)
         'JUM'
         >>> Athlete(licence="4", last_name="X", first_name=None, yob=2012, sex="F").category(2026)
         'MIF'
@@ -114,9 +113,9 @@ class Athlete:
         The age-group code is determined by ``age = yos - yob`` according to
         the French Athletics Federation (FFA) classification:
 
-        ======  =======  =========
+        =======  =======  ==============================================
         Min age  Max age  Code
-        ======  =======  =========
+        =======  =======  ==============================================
         0        6        BB  (Baby)
         7        9        EA  (Éveil Athlétisme)
         10       11       PO  (Poussin)
@@ -127,7 +126,7 @@ class Athlete:
         20       22       ES  (Espoir)
         23       34       SE  (Senior)
         35+      —        M0, M1, M2, … (Master, one bracket per 5 years)
-        ======  =======  =========
+        =======  =======  ==============================================
 
         Parameters
         ----------
@@ -156,7 +155,7 @@ class Athlete:
         'MIF'
         >>> Athlete.category_code(2010, 2026)
         'CA'
-        >>> Athlete.category_code(2006, 2026, "M")
+        >>> Athlete.category_code(2008, 2026, "M")
         'JUM'
         >>> Athlete.category_code(1960, 2026, "F")
         'M6F'
