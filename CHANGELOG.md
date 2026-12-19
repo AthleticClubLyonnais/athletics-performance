@@ -7,9 +7,20 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.2.0] - 2026-12-19
+
+### Changed
+- **The package is now club-agnostic** (breaking): nothing specific to Athletic Club Lyonnais remains in the library
+  - `siffa`: the hard-coded `CLUB_NUMBERS` and `CLUB_LABEL_WORDS` are replaced by the `ClubSections` dataclass (`numbers`, `label_words`, `ClubSections.section_of`); `section_of_club` and `read_siffa_exports` take an optional `sections` argument. By default nothing is deduced: the origin of a line is only what the `LICENCE` column says
+  - `club_records`: the default records workbook prefix is `club_records` instead of `acl_records_club`; `records_workbook_name` and `records_workbook_date` accept a `prefix` argument, and the legacy `records_club_ACL_*` names are no longer recognised
+  - `club_records`: the labels of the record periods (formerly hard-coded) are given by the new `periods` argument, a sequence of `(first year, label)` pairs; without it the *period* column is left empty
+- Documentation, examples, notebooks and tests use synthetic data and neutral club names
+
+## [0.1.0] - 2026-12-19
+
 ### Added
-- `club_records`: `records_workbook_name` and `records_workbook_date`; the records workbook is named `<prefix>_YYYYMMDD.xlsx` (dated copy) and `<prefix>_latest.xlsx` (stable copy overwritten at each run); the prefix is a parameter (default `club_records`)
-- `read_siffa_exports`: when the `LICENCE` column is absent or empty, the club of origin of a multi-section club is deduced from the club label and number of the line, using the `ClubSections` given by the caller (`section_of_club`; nothing is deduced by default)
+- `club_records`: `records_workbook_name` and `records_workbook_date`; the records workbook is now named `acl_records_club_YYYYMMDD.xlsx` (dated copy) and `acl_records_club_latest.xlsx` (stable copy overwritten at each run); the former `records_club_ACL_YYYYMMDD[_vN].xlsx` names are still understood
+- `read_siffa_exports`: when the `LICENCE` column is absent or empty, the club of origin (ACL, ACD, ACM, ACT) is deduced from the club label and number of the line (`section_of_club`, `CLUB_NUMBERS`)
 - **Cross-country, road races and trails** (`outdoor` module): `build_outdoor_results` turns the lines that `build_club_results` ignores into `OutdoorResult` objects (place, time, distance, pace, course shared by all editions, highlights top 3 / top 10 / top 25, PB on standard road distances, course record), `course_label` (display name of a course: case, accents), `course_key`, `distance_km`, `discipline_of`, `mark_highlights` and `week_highlights`
 - **Club dashboard building blocks** (used by the `acl_performances` web application):
   - `siffa`: `read_siffa_exports` (validated reading of SI-FFA club exports), `parse_siffa_value`, `build_club_results` (attachment to club events, duplicates removal) and the immutable `ClubResult` with `to_performance()`
