@@ -51,7 +51,7 @@ class AthleFrImporter(PerformanceImporter):
         Parameters
         ----------
         club_id : str
-            Club identifier (e.g., "069106")
+            Club identifier (e.g., "075901")
         season : int
             Athletics season year (default: 2026)
         mode : int

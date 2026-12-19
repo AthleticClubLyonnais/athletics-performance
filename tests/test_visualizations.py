@@ -39,7 +39,7 @@ def sample_performance_df():
                         "unit": "s",
                         "measurement": "time",
                         "category_snapshot": "M1M" if athlete == "A001" else "M2M",
-                        "club_id_snapshot": "069106",
+                        "club_id_snapshot": "075901",
                     }
                 )
 

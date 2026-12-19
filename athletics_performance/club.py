@@ -138,8 +138,8 @@ class Club:
 
     ``dept_code``, ``ligue_code``, and ``ligue_name`` are derived
     automatically from the first 3 characters of ``club_id``:
-    ``club_id="069106"`` → ``dept_code="069"``, ``ligue_code="ARA"``,
-    ``ligue_name="Auvergne-Rhône-Alpes"``.
+    ``club_id="075901"`` → ``dept_code="075"``, ``ligue_code="I-F"``,
+    ``ligue_name="Île-de-France"``.
 
     Parameters
     ----------
@@ -167,8 +167,8 @@ class Club:
 
     Examples
     --------
-    >>> Club(club_id="069106", name="ACL")
-    Club(club_id='069106', name='ACL', dept_code='069', ligue_code='ARA', ligue_name='Auvergne-Rhône-Alpes')
+    >>> Club(club_id="075901", name="AC Exemple")
+    Club(club_id='075901', name='AC Exemple', dept_code='075', ligue_code='I-F', ligue_name='Île-de-France')
     >>> Club(club_id="075001", name="Paris AC")
     Club(club_id='075001', name='Paris AC', dept_code='075', ligue_code='I-F', ligue_name='Île-de-France')
     >>> Club(club_id="971001", name="Club Guadeloupe")

@@ -52,7 +52,7 @@ For athletics performance data specifically:
 
 #### Bronze: Raw Imported Data
 ```python
-medallion.save_bronze(raw_df, 'ac_lyon_2026')
+medallion.save_bronze(raw_df, 'ac_exemple_2026')
 # Original HTML parsing from athle.fr
 # All columns preserved as-is
 # Append-only: never modified
@@ -71,8 +71,8 @@ medallion.save_bronze(raw_df, 'ac_lyon_2026')
 #### Silver: Processed, Analytics-Ready Data
 ```python
 medallion.process_pipeline(
-    'ac_lyon_2026',           # Source (bronze)
-    'ac_lyon_2026_processed', # Target (silver)
+    'ac_exemple_2026',           # Source (bronze)
+    'ac_exemple_2026_processed', # Target (silver)
     [
         lambda df: df.drop_duplicates(subset=['perf_id']),
         lambda df: add_world_athletics_scores(df),
@@ -101,8 +101,8 @@ def club_records(df):
     return df.loc[df.groupby('event_name')['result_value'].idxmin()]
 
 medallion.analytics_pipeline(
-    'ac_lyon_2026_processed',  # Source (silver)
-    'ac_lyon_records',          # Target (gold)
+    'ac_exemple_2026_processed',  # Source (silver)
+    'ac_exemple_records',          # Target (gold)
     club_records
 )
 ```
@@ -169,33 +169,33 @@ medallion = PerformanceMedallion(store)
 # 2. Import weekly (or monthly)
 importer = AthleFrImporter(data_store=store)
 importer.import_to_parquet(
-    club_id='069106',
+    club_id='075901',
     handle_duplicates='skip'
 )
 
 # 3. Process once per season
 medallion.process_pipeline(
     'athle_fr_performances.parquet',
-    'ac_lyon_2026',
+    'ac_exemple_2026',
     [/* transformations */]
 )
 
 # 4. Build gold for dashboard once
 medallion.analytics_pipeline(
-    'ac_lyon_2026',
-    'ac_lyon_records',
+    'ac_exemple_2026',
+    'ac_exemple_records',
     compute_club_records
 )
 
 # 5. Dashboard queries gold (fast!)
-records = medallion.load_gold('ac_lyon_records')
+records = medallion.load_gold('ac_exemple_records')
 ```
 
 ### For Enterprise Deployment
 
 ```python
 # Same code, different storage:
-store = S3DataStore('athletics-data-lake', 'acl-2026')
+store = S3DataStore('athletics-data-lake', 'club-2026')
 medallion = PerformanceMedallion(store)
 # Rest is identical...
 ```

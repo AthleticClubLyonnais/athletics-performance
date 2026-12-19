@@ -37,8 +37,8 @@ class Athlete:
 
     Examples
     --------
-    >>> Athlete(licence="2418367", last_name="Vicaut", first_name="Jimmy", yob=1992, sex="M")
-    Athlete(licence='2418367', last_name='Vicaut', first_name='Jimmy', yob=1992, sex='M')
+    >>> Athlete(licence="5038216", last_name="Brunet", first_name="Julien", yob=1992, sex="M")
+    Athlete(licence='5038216', last_name='Brunet', first_name='Julien', yob=1992, sex='M')
     >>> Athlete(licence=9999999, last_name="Dupont", first_name=None, yob=2006, sex="F")
     Athlete(licence='9999999', last_name='Dupont', first_name=None, yob=2006, sex='F')
     """
@@ -64,8 +64,8 @@ class Athlete:
 
         Examples
         --------
-        >>> Athlete(licence="1", last_name="Vicaut", first_name="Jimmy", yob=1992, sex="M").full_name
-        'Jimmy Vicaut'
+        >>> Athlete(licence="1", last_name="Brunet", first_name="Julien", yob=1992, sex="M").full_name
+        'Julien Brunet'
         >>> Athlete(licence="2", last_name="Dupont", first_name=None, yob=2006, sex="F").full_name
         'Dupont'
         """

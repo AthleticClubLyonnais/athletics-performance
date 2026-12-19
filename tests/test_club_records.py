@@ -301,11 +301,16 @@ class TestUnverifiedReport:
         recs = read_records_workbook(
             str(write_records_workbook(tmp_path / "r.xlsx", rows))
         )
-        out = unverified_records_report(recs)
+        out = unverified_records_report(
+            recs,
+            periods=[(0, "before 2003"), (2003, "2003-2019"), (2020, "2020 onwards")],
+        )
         status = {r[1]: (r[0], r[8]) for r in out}
-        assert status["100m"] == ("NON RETROUVE", "avant 2003 (hors CSV)")
-        assert status["200m"][1] == "2003-2019 (Tassin seul)"
-        assert status["400m"][1] == "2020 et après"
+        assert status["100m"] == ("NON RETROUVE", "before 2003")
+        assert status["200m"][1] == "2003-2019"
+        assert status["400m"][1] == "2020 onwards"
+        # no periods: the column stays empty
+        assert {r[8] for r in unverified_records_report(recs)} == {""}
         assert status["4 X 100m"][0] == "RELAIS NON RETROUVE"
         assert "800m" not in status and "1500m" not in status
 
@@ -328,13 +333,17 @@ def test_records_workbook_name_and_date():
         records_workbook_name,
     )
 
-    assert records_workbook_name() == "acl_records_club_latest.xlsx"
+    assert records_workbook_name() == "club_records_latest.xlsx"
     d = datetime.date(2026, 12, 19)
-    assert records_workbook_name(d) == "acl_records_club_20261219.xlsx"
+    assert records_workbook_name(d) == "club_records_20261219.xlsx"
     assert records_workbook_date(records_workbook_name(d)) == d
-    assert records_workbook_date("records_club_ACL_20261124_v10.xlsx") == datetime.date(
+    assert records_workbook_date("club_records_20261124_v10.xlsx") == datetime.date(
         2026, 11, 24
     )
-    assert records_workbook_date("acl_records_club_latest.xlsx") is None
-    assert records_workbook_date("acl_records_club_20261399.xlsx") is None
+    assert records_workbook_date("club_records_latest.xlsx") is None
+    assert records_workbook_date("club_records_20261399.xlsx") is None
     assert records_workbook_date("autre.xlsx") is None
+    # a club chooses its own prefix
+    assert records_workbook_name(d, prefix="ace_records") == "ace_records_20261219.xlsx"
+    assert records_workbook_date("ace_records_20261219.xlsx", "ace_records") == d
+    assert records_workbook_date("ace_records_20261219.xlsx") is None

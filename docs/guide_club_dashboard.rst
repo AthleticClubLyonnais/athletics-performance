@@ -4,7 +4,9 @@ Club Dashboard Building Blocks
 This guide describes the modules that turn the SI-FFA exports of a club into
 the data of a records dashboard.  They are used by the
 `acl_performances <https://github.com/AthleticClubLyonnais/acl_performances>`_
-web application, which keeps only the page template and the data publishing.
+web application (the first user of the library), which keeps only the page template
+and the data publishing.  Everything that is specific to a club is passed as a
+parameter: see *Club-specific settings* below.
 
 Pipeline
 --------
@@ -30,7 +32,7 @@ Reading SI-FFA exports
 
    diag = Diagnostics()
    rows = read_siffa_exports("data/perfs", diag)          # raw rows, validated
-   records = read_records_workbook("data/acl_records_club_latest.xlsx", diag)
+   records = read_records_workbook("data/club_records_latest.xlsx", diag)
    events = list(dict.fromkeys(r.event for r in records))
    history = build_club_results(rows, events, diag)
    # no records workbook? build_club_results(rows) uses STANDARD_EVENTS
@@ -120,3 +122,33 @@ Rules
 ``+2.0 m/s`` do not count), ``masters_bracket`` (M0 to M7 from the age reached
 in the athletics season, based on :meth:`Athlete.category_code`) and
 :meth:`Performance.season_of`.
+
+Club-specific settings
+----------------------
+
+The library contains no club name or number.  What differs from one club to
+another is given by the caller:
+
+.. code-block:: python
+
+   from athletics_performance import ClubSections, read_siffa_exports
+   from athletics_performance.club_records import (
+       records_workbook_date, records_workbook_name, unverified_records_report,
+   )
+
+   # Sections of a multi-section club: deduced from the SI-FFA club number or label
+   # when the optional ``LICENCE`` column is absent.  Empty by default.
+   sections = ClubSections(
+       numbers={"075902": "NORD", "075903": "SUD"},
+       label_words=(("NORD", "NORD"), ("SUD", "SUD")),
+   )
+   rows = read_siffa_exports("data/perfs", diag, sections=sections)
+
+   # File names of the records workbook: ``<prefix>_latest.xlsx`` and
+   # ``<prefix>_YYYYMMDD.xlsx`` (default prefix ``club_records``).
+   records_workbook_name(prefix="ace_records")
+
+   # Label the period in which a record could not be checked, from the year of the record.
+   unverified_records_report(
+       records, periods=[(0, "before 2003"), (2003, "2003 to 2019"), (2020, "2020 onwards")]
+   )

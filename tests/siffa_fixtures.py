@@ -33,12 +33,12 @@ def siffa_line(
     sex="F",
     birth="1995",
     licence="1234567",
-    club="ACL",
+    club="ACE",
     relay_detail="",
     relay_cat="",
     points="",
     level="",
-    origin="ACL",
+    origin="ACE",
     with_licence=True,
 ) -> str:
     """One SI-FFA export line with the usual columns filled."""

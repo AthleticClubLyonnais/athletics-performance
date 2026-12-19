@@ -5,7 +5,7 @@ This file provides working context for any Claude session opened on this reposit
 ## Project purpose
 
 - Python library for modelling athletics results: athletes, clubs, events, performances, and scoring tables.
-- Main domain: ACL athletics data, using a normalized relational model with a simple object-oriented API.
+- Main domain: athletics results data (generic, usable by any club), using a normalized relational model with a simple object-oriented API.
 - Production code lives in `athletics_performance/`.
 
 ## Stack and tooling

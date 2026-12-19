@@ -123,7 +123,7 @@ def discipline_of(family: str, competition: str, event: str) -> str | None:
     'cross'
     >>> discipline_of("HS", "Trail des Cabornis", "Trail 30 km")
     'trail'
-    >>> discipline_of("HS", "10 km de Lyon", "10 km")
+    >>> discipline_of("HS", "10 km de Paris", "10 km")
     'route'
     >>> discipline_of("PI", "Meeting", "100m") is None
     True
@@ -333,7 +333,7 @@ class OutdoorResult:
     competition_level : str
         ``NIVEAU_COMPET`` (``"DP"``, ``"RG"``, ``"NA"``, ``"IN"``...).
     last_name, first_name, licence, origin_club : str
-        Athlete identity and section (``"ACL"``, ``"ACD"``, ``"ACM"``, ``"ACT"`` or ``""``).
+        Athlete identity and section (sub-club) of origin, or ``""``.
     source : str
         Export file the line comes from.
     flags : int

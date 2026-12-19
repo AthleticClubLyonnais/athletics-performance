@@ -73,7 +73,7 @@ Line chart showing an athlete's personal bests over time for a specific event.
     fig = viz.athlete_progression(
         athlete_id="A001",
         event_id="100m",
-        title="Jimmy Vicaut - 100m Progression"
+        title="Julien Brunet - 100m Progression"
     )
 
 **What You See**:
@@ -270,7 +270,7 @@ Compare club performance across events:
 
 .. code-block:: python
 
-    club_id = "069106"
+    club_id = "075901"
     df = pd.read_parquet("data/silver/performances.parquet")
     df_club = df[df["club_id_snapshot"] == club_id]
     viz = PerformanceVisualizer(df_club)
@@ -371,7 +371,7 @@ Filter the dataframe before passing to visualizer:
     viz = PerformanceVisualizer(df_2026)
 
     # Only specific club
-    df_club = df[df["club_id_snapshot"] == "069106"]
+    df_club = df[df["club_id_snapshot"] == "075901"]
     viz = PerformanceVisualizer(df_club)
 
     # Only youth categories

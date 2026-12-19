@@ -107,7 +107,7 @@ Basic S3 Configuration
     importer = AthleFrImporter(data_store=store)
 
     # Use normally
-    importer.import_to_parquet(club_id="069106", season=2026)
+    importer.import_to_parquet(club_id="075901", season=2026)
 
 S3 Bucket Structure
 ^^^^^^^^^^^^^^^^^^^
@@ -119,11 +119,11 @@ Data is organized as:
     my-athletics-bucket/
     └── performances/
         ├── bronze/
-        │   └── ac_lyon_2026.parquet
+        │   └── ac_exemple_2026.parquet
         ├── silver/
-        │   └── ac_lyon_2026_processed.parquet
+        │   └── ac_exemple_2026_processed.parquet
         └── gold/
-            └── ac_lyon_records.parquet
+            └── ac_exemple_records.parquet
 
 Configuration via Environment Variables
 ----------------------------------------
@@ -155,7 +155,7 @@ Then use without explicit configuration:
     from athletics_performance.importers import AthleFrImporter
 
     importer = AthleFrImporter()  # Reads from env vars
-    importer.import_to_parquet(club_id="069106")
+    importer.import_to_parquet(club_id="075901")
 
 Dynamic Configuration
 ---------------------

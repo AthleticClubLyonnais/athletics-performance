@@ -1,6 +1,6 @@
 """Club records workbook and relay record detection.
 
-The club keeps its records in an Excel workbook (sheet ``Records``, one row
+A club keeps its records in an Excel workbook (sheet ``Records``, one row
 per event / sex / category, optional sheet ``Verification``).  This module
 reads that workbook into :class:`ClubRecord` objects and compares relay
 results found in SI-FFA (or typed by hand) with the relay records of the
@@ -12,7 +12,7 @@ from __future__ import annotations
 import collections
 import datetime
 import re
-from collections.abc import Iterable
+from collections.abc import Iterable, Sequence
 from dataclasses import dataclass, field
 from typing import Any
 
@@ -45,15 +45,13 @@ RECORDS_REQUIRED_COLUMNS = (
 )
 
 
-#: Prefix of the records workbooks produced by the pipeline.
-RECORDS_FILE_PREFIX = "acl_records_club"
-
-_RECORDS_DATED = re.compile(
-    r"^(?:acl_records_club|records_club_ACL)_(\d{8})(?:_v\d+)?\.xlsx$", re.IGNORECASE
-)
+#: Default prefix of the records workbooks produced by a pipeline.
+RECORDS_FILE_PREFIX = "club_records"
 
 
-def records_workbook_name(day: datetime.date | None = None) -> str:
+def records_workbook_name(
+    day: datetime.date | None = None, prefix: str = RECORDS_FILE_PREFIX
+) -> str:
     """File name of a records workbook.
 
     Parameters
@@ -61,41 +59,51 @@ def records_workbook_name(day: datetime.date | None = None) -> str:
     day : datetime.date, optional
         Date of the computation.  ``None`` gives the name of the stable copy
         that is overwritten at each run.
+    prefix : str, default ``"club_records"``
+        Prefix of the name, e.g. one that identifies your club.
 
     Returns
     -------
     str
-        ``acl_records_club_latest.xlsx`` or ``acl_records_club_YYYYMMDD.xlsx``.
+        ``<prefix>_latest.xlsx`` or ``<prefix>_YYYYMMDD.xlsx``.
 
     Examples
     --------
     >>> records_workbook_name()
-    'acl_records_club_latest.xlsx'
+    'club_records_latest.xlsx'
     >>> records_workbook_name(datetime.date(2026, 12, 19))
-    'acl_records_club_20261219.xlsx'
+    'club_records_20261219.xlsx'
+    >>> records_workbook_name(prefix="ace_records")
+    'ace_records_latest.xlsx'
     """
     if day is None:
-        return f"{RECORDS_FILE_PREFIX}_latest.xlsx"
-    return f"{RECORDS_FILE_PREFIX}_{day:%Y%m%d}.xlsx"
+        return f"{prefix}_latest.xlsx"
+    return f"{prefix}_{day:%Y%m%d}.xlsx"
 
 
-def records_workbook_date(name: str) -> datetime.date | None:
+def records_workbook_date(
+    name: str, prefix: str = RECORDS_FILE_PREFIX
+) -> datetime.date | None:
     """Date written in the name of a records workbook.
 
-    Understands the current names and the legacy ones
-    (``records_club_ACL_20261124_v10.xlsx``).  ``acl_records_club_latest.xlsx``
-    carries no date and gives ``None``.
+    Understands ``<prefix>_YYYYMMDD.xlsx``, optionally followed by a version
+    (``<prefix>_YYYYMMDD_v10.xlsx``).  ``<prefix>_latest.xlsx`` carries no date
+    and gives ``None``, like any other name.
 
     Examples
     --------
-    >>> records_workbook_date("acl_records_club_20261219.xlsx")
+    >>> records_workbook_date("club_records_20261219.xlsx")
     datetime.date(2026, 12, 19)
-    >>> records_workbook_date("records_club_ACL_20261124_v10.xlsx")
+    >>> records_workbook_date("club_records_20261124_v10.xlsx")
     datetime.date(2026, 11, 24)
-    >>> records_workbook_date("acl_records_club_latest.xlsx") is None
+    >>> records_workbook_date("club_records_latest.xlsx") is None
     True
+    >>> records_workbook_date("ace_records_20261219.xlsx", prefix="ace_records")
+    datetime.date(2026, 12, 19)
     """
-    m = _RECORDS_DATED.match(name)
+    m = re.match(
+        rf"^{re.escape(prefix)}_(\d{{8}})(?:_v\d+)?\.xlsx$", name, re.IGNORECASE
+    )
     if not m:
         return None
     try:
@@ -200,7 +208,7 @@ def read_records_workbook(
     Parameters
     ----------
     path : str
-        ``acl_records_club_*.xlsx`` file, see :func:`records_workbook_name`
+        ``<prefix>_*.xlsx`` file, see :func:`records_workbook_name`
         (sheet ``Records`` required).
     diagnostics : Diagnostics, optional
         Receives an error if the sheet or a column is missing, and a warning
@@ -623,6 +631,7 @@ def unverified_records_report(
     exclusions: Exclusions | None = None,
     extra: Iterable[list] = (),
     relay_ok: Iterable[tuple] = (),
+    periods: Sequence[tuple[int, str]] = (),
 ) -> list[list]:
     """Rows of the report of workbook records not confirmed by the SI-FFA history.
 
@@ -641,7 +650,13 @@ def unverified_records_report(
         Additional rows (e.g. :attr:`RelayAnalysis.report`).
     relay_ok : iterable of tuple
         Relay keys found in the data (confirmed or beaten), not reported.
+    periods : sequence of (int, str)
+        ``(first year, label)`` pairs naming the periods of the record dates,
+        e.g. to tell the years before the data starts from the following ones.
+        A record is labelled with the last period that starts on or before its
+        year.  Without periods the *period* column is left empty.
     """
+    bounds = sorted(periods)
     ex = exclusions or Exclusions(None, [])
     relay_ok = set(relay_ok)
     out = []
@@ -662,16 +677,11 @@ def unverified_records_report(
         else:
             continue
         year = str(r.year or "")[:4]
+        period = ""
         if year.isdigit():
-            period = (
-                "avant 2003 (hors CSV)"
-                if int(year) < 2003
-                else (
-                    "2003-2019 (Tassin seul)" if int(year) < 2020 else "2020 et après"
-                )
-            )
-        else:
-            period = ""
+            for start, label in bounds:
+                if int(year) >= start:
+                    period = label
         out.append(
             [
                 status,
